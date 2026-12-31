@@ -8,8 +8,10 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquareHeart,
+  Moon,
   Settings,
   ShieldCheck,
+  Sun,
   UserRound,
   Users,
 } from "lucide-react";
@@ -17,11 +19,13 @@ import { BriefReadyLogo } from "@/components/BriefReadyLogo";
 import { UserAvatar } from "@/components/community/UserAvatar";
 import { useAuth } from "@/lib/authContext";
 import { isAdminUsername } from "@/lib/feedbackStore";
+import { useSettings } from "@/lib/settings";
 
 export function TopNavbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, profile, loading, isDemo, enterDemoMode, logout } = useAuth();
+  const { resolvedTheme, updateSetting } = useSettings();
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const menuOpen = menuOpenPath === pathname;
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -47,6 +51,10 @@ export function TopNavbar() {
   const displayName =
     profile?.display_name || user?.displayName || user?.email?.split("@")[0] || "Account";
   const isAdmin = Boolean(!isDemo && user && isAdminUsername(profile?.username));
+
+  function handleToggleTheme() {
+    updateSetting("theme", resolvedTheme === "dark" ? "light" : "dark");
+  }
 
   function handleDemoAccount() {
     enterDemoMode();
@@ -164,7 +172,21 @@ export function TopNavbar() {
               aria-hidden="true"
             />
           ) : user ? (
-            <div className="relative" ref={menuRef}>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                className="btn-secondary inline-flex h-9 w-9 items-center justify-center"
+                aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              >
+                {resolvedTheme === "dark" ? (
+                  <Sun size={16} strokeWidth={1.5} />
+                ) : (
+                  <Moon size={16} strokeWidth={1.5} />
+                )}
+              </button>
+              <div className="relative" ref={menuRef}>
               <button
                 type="button"
                 onClick={() => setMenuOpenPath((prev) => (prev === pathname ? null : pathname))}
@@ -315,6 +337,7 @@ export function TopNavbar() {
                   </button>
                 </div>
               )}
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-2">
@@ -325,6 +348,19 @@ export function TopNavbar() {
                 <Settings size={15} strokeWidth={1.5} />
                 <span>Settings</span>
               </Link>
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                className="btn-secondary inline-flex h-9 w-9 items-center justify-center"
+                aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              >
+                {resolvedTheme === "dark" ? (
+                  <Sun size={16} strokeWidth={1.5} />
+                ) : (
+                  <Moon size={16} strokeWidth={1.5} />
+                )}
+              </button>
               <Link
                 href="/login"
                 className="inline-flex h-9 items-center rounded-[10px] border px-4 text-[14px] font-medium transition-colors"

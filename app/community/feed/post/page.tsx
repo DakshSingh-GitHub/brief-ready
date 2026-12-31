@@ -1,22 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import { useCommunity } from "@/components/community/CommunityProvider";
 import { PostComposer } from "@/components/community/PostComposer";
 import { getPostById } from "@/lib/communityStore";
 import type { CommunityPost } from "@/lib/types";
 
-export default function CreateOrEditPostPage() {
+function CreateOrEditPostInner({ editPostId }: { editPostId: string | null }) {
   const router = useRouter();
   const { actor } = useCommunity();
-  const [editPostId] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    const raw = new URLSearchParams(window.location.search).get("edit");
-    return raw && raw.trim() ? raw.trim() : null;
-  });
 
   const [loadedPost, setLoadedPost] = useState<CommunityPost | null>(null);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "ready" | "error">(
@@ -114,5 +109,30 @@ export default function CreateOrEditPostPage() {
         />
       )}
     </div>
+  );
+}
+
+function CreateOrEditPostContent() {
+  const searchParams = useSearchParams();
+  const raw = searchParams.get("edit");
+  const editPostId = raw && raw.trim() ? raw.trim() : null;
+  return <CreateOrEditPostInner key={editPostId ?? "new"} editPostId={editPostId} />;
+}
+
+export default function CreateOrEditPostPage() {
+  return (
+    <Suspense
+      fallback={
+        <div
+          className="proof-panel mx-auto flex w-full max-w-[780px] items-center justify-center gap-2.5 py-16 text-[14px]"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />
+          <span>Loading...</span>
+        </div>
+      }
+    >
+      <CreateOrEditPostContent />
+    </Suspense>
   );
 }
