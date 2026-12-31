@@ -7,7 +7,15 @@ import { Loader2, Lock } from "lucide-react";
 import { BriefReadyLogo } from "@/components/BriefReadyLogo";
 import { useAuth } from "@/lib/authContext";
 
-export function RequireAuth({ children }: { children: React.ReactNode }) {
+export function RequireAuth({
+  children,
+  heading = "Sign in to access your dashboard",
+  description = "The BriefReady workspace, analyzer, and saved history are available only after signing in.",
+}: {
+  children: React.ReactNode;
+  heading?: string;
+  description?: string;
+}) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -55,10 +63,10 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
             className="font-display text-[28px] leading-tight font-normal"
             style={{ color: "var(--text-primary)" }}
           >
-            Sign in to access your dashboard
+            {heading}
           </h1>
           <p className="mt-2 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            The BriefReady workspace, analyzer, and saved history are available only after signing in.
+            {description}
           </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <Link

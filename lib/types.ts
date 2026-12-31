@@ -260,8 +260,10 @@ export interface AppSettings {
 
 export interface UserProfile {
   uid: string;
+  username?: string;
   display_name: string;
   email: string;
+  photoURL?: string;
   bio: string;
   role_craft: string;
   default_signature: string;
@@ -274,4 +276,187 @@ export interface ActiveHighlight {
   end: number;
   kind: "confirmed" | "unclear" | "contradiction";
   item_id?: string;
+}
+
+/* Community types */
+
+export type ReactionType = "like" | "insightful" | "helpful" | "agree";
+
+export type PostCategory =
+  | "general"
+  | "brief_review"
+  | "scoping_tip"
+  | "question"
+  | "showcase";
+
+export const POST_CATEGORY_OPTIONS: Array<{ value: PostCategory; label: string }> = [
+  { value: "general", label: "General" },
+  { value: "brief_review", label: "Brief Review" },
+  { value: "scoping_tip", label: "Scoping Tip" },
+  { value: "question", label: "Question" },
+  { value: "showcase", label: "Showcase" },
+];
+
+export const REACTION_OPTIONS: Array<{ type: ReactionType; label: string }> = [
+  { type: "like", label: "Like" },
+  { type: "insightful", label: "Insightful" },
+  { type: "helpful", label: "Helpful" },
+  { type: "agree", label: "Agree" },
+];
+
+export type SocialPlatform =
+  | "github"
+  | "linkedin"
+  | "website"
+  | "x"
+  | "dribbble"
+  | "other";
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatform;
+  label?: string;
+  url: string;
+}
+
+export interface ProjectItem {
+  id: string;
+  title: string;
+  role?: string;
+  organization?: string;
+  codeUrl?: string;
+  hostedUrl?: string;
+  description: string;
+  techStack?: string;
+}
+
+export interface WorkExperienceItem {
+  id: string;
+  title: string;
+  company: string;
+  location?: string;
+  startDate: string;
+  endDate?: string;
+  current?: boolean;
+  description: string;
+}
+
+export interface EducationItem {
+  id: string;
+  institution: string;
+  degree: string;
+  fieldOfStudy?: string;
+  startDate: string;
+  endDate?: string;
+  grade?: string;
+  description?: string;
+}
+
+export interface CertificationItem {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate?: string;
+  expiryDate?: string;
+  credentialId?: string;
+  credentialUrl?: string;
+  description?: string;
+}
+
+export interface CommunityProfile {
+  uid: string;
+  username: string;
+  displayName: string;
+  photoURL?: string;
+  bio: string;
+  roleCraft: string;
+  organization?: string;
+  location?: string;
+  socialLinks: SocialLinkItem[];
+  projects: ProjectItem[];
+  workExperience: WorkExperienceItem[];
+  education: EducationItem[];
+  certifications: CertificationItem[];
+  deactivated?: boolean;
+  deactivatedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReactionCounts {
+  like: number;
+  insightful: number;
+  helpful: number;
+  agree: number;
+}
+
+export interface CommunityPost {
+  id: string;
+  authorUid: string;
+  authorUsername: string;
+  authorDisplayName: string;
+  authorRoleCraft?: string;
+  title?: string;
+  content: string;
+  category: PostCategory;
+  reactionCounts: ReactionCounts;
+  totalReactions: number;
+  repliesCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CommunityReply {
+  id: string;
+  postId: string;
+  parentReplyId: string | null;
+  rootReplyId: string | null;
+  replyToUsername: string | null;
+  depth: number;
+  authorUid: string;
+  authorUsername: string;
+  authorDisplayName: string;
+  content: string;
+  isDeleted: boolean;
+  likesCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReplyTreeNode extends CommunityReply {
+  children: ReplyTreeNode[];
+}
+
+export interface FollowRecord {
+  id: string;
+  followerUid: string;
+  targetUid: string;
+  followerUsername: string;
+  targetUsername: string;
+  createdAt: string;
+}
+
+export interface ConversationParticipantInfo {
+  username: string;
+  displayName: string;
+}
+
+export interface ConversationRecord {
+  id: string;
+  participants: [string, string];
+  participantMap: Record<string, ConversationParticipantInfo>;
+  lastMessageText: string;
+  lastMessageSenderUid: string;
+  lastMessageAt: string | null;
+  readAt: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DirectMessageRecord {
+  id: string;
+  senderUid: string;
+  senderUsername: string;
+  text: string;
+  createdAt: string;
 }

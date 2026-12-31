@@ -1,3 +1,4 @@
+import { deriveBaseUsername } from "@/lib/communityUtils";
 import type { UserProfile } from "@/lib/types";
 
 function profileKey(uid: string): string {
@@ -7,12 +8,15 @@ function profileKey(uid: string): string {
 export function loadUserProfile(
   uid: string,
   fallbackDisplayName: string,
-  fallbackEmail: string
+  fallbackEmail: string,
+  fallbackPhotoUrl = ""
 ): UserProfile {
   const base: UserProfile = {
     uid,
+    username: deriveBaseUsername(fallbackEmail, uid),
     display_name: fallbackDisplayName || "",
     email: fallbackEmail || "",
+    photoURL: fallbackPhotoUrl || undefined,
     bio: "",
     role_craft: "Independent Freelancer",
     default_signature: "",
@@ -29,6 +33,8 @@ export function loadUserProfile(
       ...parsed,
       uid,
       email: fallbackEmail || parsed.email || "",
+      photoURL: fallbackPhotoUrl || parsed.photoURL || undefined,
+      username: parsed.username || base.username,
       display_name: parsed.display_name ?? base.display_name,
     };
   } catch {

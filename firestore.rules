@@ -1,0 +1,690 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (BriefReady Community — Standard / Native)
+    // ===============================================================
+    //
+    // Collection: profiles/{uid}
+    // Access: Authenticated get (own profile, or other non-deactivated profile).
+    //         Authenticated list (client filters deactivated profiles).
+    //         Owner create/update/delete only. NO email or PII allowed.
+    // Fields:
+    //   - uid: string (required, immutable, == doc id, == auth.uid on create)
+    //   - username: string (required, immutable, 3..24, ^[a-z0-9][a-z0-9._-]{1,22}[a-z0-9]$)
+    //   - displayName: string (required, 0..80)
+    //   - bio: string (required, 0..280)
+    //   - roleCraft: string (required, 0..80)
+    //   - createdAt: timestamp (required, immutable on update)
+    //   - updatedAt: timestamp (required)
+    //   - organization: string (optional, 0..120)
+    //   - location: string (optional, 0..100)
+    //   - photoURL: string (optional, 0..500)
+    //   - socialLinks: list (optional, max 10 items)
+    //   - projects: list (optional, max 50 items)
+    //   - workExperience: list (optional, max 50 items)
+    //   - education: list (optional, max 30 items)
+    //   - certifications: list (optional, max 50 items)
+    //   - deactivated: bool (optional, reversible account deactivation flag)
+    //   - deactivatedAt: timestamp | null (optional)
+    //
+    // Collection: usernames/{username}
+    // Access: Authenticated read only (availability checks & lookups).
+    //         Authenticated create for own handle. No update (cannot rename).
+    //         Owner delete only (for permanent account deletion).
+    // Fields:
+    //   - uid: string (required, == auth.uid)
+    //   - username: string (required, == doc id, matches username regex)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: posts/{postId}
+    // Access: Authenticated read only. Authenticated create (author).
+    //         Update: author text edit OR auth reaction counter OR auth reply counter.
+    //         Delete: author only.
+    // Fields:
+    //   - authorUid: string (required, immutable, == auth.uid on create)
+    //   - authorUsername: string (required, 3..24)
+    //   - authorDisplayName: string (required, 0..80)
+    //   - authorRoleCraft: string (optional, 0..80)
+    //   - title: string (optional, 0..140)
+    //   - content: string (required, 1..4000)
+    //   - category: string (required, enum)
+    //   - reactionCounts: map (required, exact keys: like, insightful, helpful, agree; ints >= 0, init 0)
+    //   - totalReactions: int (required, >= 0, == sum of reactionCounts, init 0)
+    //   - repliesCount: int (required, >= 0, init 0)
+    //   - createdAt: timestamp (required, immutable on update)
+    //   - updatedAt: timestamp (required)
+    //
+    // Subcollection: posts/{postId}/reactions/{uid}
+    // Access: Authenticated read only. Owner create/update/delete only.
+    // Fields:
+    //   - uid: string (required, immutable, == doc id, == auth.uid)
+    //   - username: string (required, 3..24)
+    //   - type: string (required, enum: like | insightful | helpful | agree)
+    //   - createdAt: timestamp (required)
+    //
+    // Subcollection: posts/{postId}/replies/{replyId}
+    // Access: Authenticated read only. Authenticated create (author).
+    //         Update: author edit/soft-delete OR auth likesCount ±1 toggle.
+    //         Delete: author only.
+    // Fields:
+    //   - postId: string (required, immutable, == parent postId)
+    //   - parentReplyId: string | null (required, 1..128 if non-null)
+    //   - rootReplyId: string | null (required, 1..128 if non-null)
+    //   - replyToUsername: string | null (required, 0..24 if non-null)
+    //   - depth: int (required, 0..20)
+    //   - authorUid: string (required, immutable, == auth.uid on create)
+    //   - authorUsername: string (required, 3..24)
+    //   - authorDisplayName: string (required, 0..80)
+    //   - content: string (required, 1..2000; 0..2000 when isDeleted == true)
+    //   - isDeleted: bool (required, init false, cannot revert true -> false)
+    //   - likesCount: int (required, >= 0, init 0)
+    //   - createdAt: timestamp (required, immutable on update)
+    //   - updatedAt: timestamp (required)
+    //
+    // Subcollection: posts/{postId}/replies/{replyId}/likes/{uid}
+    // Access: Authenticated read only. Owner create/delete only. No update.
+    // Fields:
+    //   - uid: string (required, == doc id, == auth.uid)
+    //   - username: string (required, 3..24)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: follows/{followId}
+    // Access: Authenticated read only. Follower create only. No update.
+    //         Follower or target delete (supports unfollow & account deletion).
+    //         Document ID must equal followerUid + '_' + targetUid.
+    // Fields:
+    //   - followerUid: string (required, == auth.uid, != targetUid)
+    //   - targetUid: string (required, 1..128)
+    //   - followerUsername: string (required, 3..24)
+    //   - targetUsername: string (required, 3..24)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: conversations/{dmId}
+    // Access: Participants only (get/list/create/update/delete).
+    //         Document ID must equal participants[0] + '__' + participants[1].
+    // Fields:
+    //   - participants: list[string] (required, immutable, size == 2, sorted asc)
+    //   - participantMap: map (required, exact keys == participants, values {username, displayName})
+    //   - lastMessageText: string (required, 0..500)
+    //   - lastMessageSenderUid: string (required, 0..128)
+    //   - lastMessageAt: timestamp | null (required)
+    //   - readAt: map (required, keys subset of participants, values timestamp | null)
+    //   - createdAt: timestamp (required, immutable on update)
+    //   - updatedAt: timestamp (required)
+    //
+    // Subcollection: conversations/{dmId}/messages/{messageId}
+    // Access: Parent conversation participants only (read/create).
+    //         No update. Sender delete only.
+    // Fields:
+    //   - senderUid: string (required, == auth.uid)
+    //   - senderUsername: string (required, 3..24)
+    //   - text: string (required, 1..4000)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isValidString(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isValidUsername(username) {
+      return username is string &&
+        username.size() >= 3 &&
+        username.size() <= 24 &&
+        username.matches('^[a-z0-9][a-z0-9._-]{1,22}[a-z0-9]$');
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'general',
+        'brief_review',
+        'scoping_tip',
+        'question',
+        'showcase'
+      ];
+    }
+
+    function isValidReactionType(type) {
+      return type in ['like', 'insightful', 'helpful', 'agree'];
+    }
+
+    function isValidReactionCounts(counts) {
+      return counts is map &&
+        counts.keys().hasOnly(['like', 'insightful', 'helpful', 'agree']) &&
+        counts.keys().hasAll(['like', 'insightful', 'helpful', 'agree']) &&
+        counts.like is int && counts.like >= 0 &&
+        counts.insightful is int && counts.insightful >= 0 &&
+        counts.helpful is int && counts.helpful >= 0 &&
+        counts.agree is int && counts.agree >= 0;
+    }
+
+    function reactionCountsSum(counts) {
+      return counts.like + counts.insightful + counts.helpful + counts.agree;
+    }
+
+    // Allows adding one reaction (+1), removing one (-1), switching type (+1/-1),
+    // or a no-op (0). Blocks inflating multiple reaction buckets at once.
+    function isValidReactionDelta(oldCounts, newCounts, oldTotal, newTotal) {
+      let dLike = newCounts.like - oldCounts.like;
+      let dInsightful = newCounts.insightful - oldCounts.insightful;
+      let dHelpful = newCounts.helpful - oldCounts.helpful;
+      let dAgree = newCounts.agree - oldCounts.agree;
+      let incCount = (dLike > 0 ? 1 : 0) +
+        (dInsightful > 0 ? 1 : 0) +
+        (dHelpful > 0 ? 1 : 0) +
+        (dAgree > 0 ? 1 : 0);
+      let decCount = (dLike < 0 ? 1 : 0) +
+        (dInsightful < 0 ? 1 : 0) +
+        (dHelpful < 0 ? 1 : 0) +
+        (dAgree < 0 ? 1 : 0);
+      return math.abs(dLike) <= 1 &&
+        math.abs(dInsightful) <= 1 &&
+        math.abs(dHelpful) <= 1 &&
+        math.abs(dAgree) <= 1 &&
+        incCount <= 1 &&
+        decCount <= 1 &&
+        math.abs(newTotal - oldTotal) <= 1;
+    }
+
+    function isValidParticipantInfo(info) {
+      return info is map &&
+        info.keys().hasOnly(['username', 'displayName']) &&
+        info.keys().hasAll(['username', 'displayName']) &&
+        isValidString(info.username, 3, 24) &&
+        isValidString(info.displayName, 0, 80);
+    }
+
+    function isValidParticipantMap(participantMap, participants) {
+      return participantMap is map &&
+        participantMap.size() == 2 &&
+        participantMap.keys().hasAll(participants) &&
+        participantMap.keys().hasOnly(participants) &&
+        isValidParticipantInfo(participantMap[participants[0]]) &&
+        isValidParticipantInfo(participantMap[participants[1]]);
+    }
+
+    function isValidReadAt(readAt, participants) {
+      return readAt is map &&
+        readAt.keys().hasOnly(participants) &&
+        (!(participants[0] in readAt) ||
+          readAt[participants[0]] == null ||
+          readAt[participants[0]] is timestamp) &&
+        (!(participants[1] in readAt) ||
+          readAt[participants[1]] == null ||
+          readAt[participants[1]] is timestamp);
+    }
+
+    // Check if the caller is encoded in a canonical sorted dmId (uidA__uidB)
+    // so non-existent DM existence checks only work for the caller's own threads.
+    function isParticipantInDmId(dmId) {
+      let parts = dmId.split('__');
+      return parts.size() == 2 &&
+        parts[0].size() > 0 &&
+        parts[1].size() > 0 &&
+        parts[0] < parts[1] &&
+        request.auth.uid in parts;
+    }
+
+    function isConversationParticipant(dmId) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/conversations/$(dmId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/conversations/$(dmId)).data.participants;
+    }
+
+    // ===============================================================
+    // Domain Validators (called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidProfile(data, uid) {
+      let allowed = [
+        'uid',
+        'username',
+        'displayName',
+        'bio',
+        'roleCraft',
+        'createdAt',
+        'updatedAt',
+        'organization',
+        'location',
+        'photoURL',
+        'socialLinks',
+        'projects',
+        'workExperience',
+        'education',
+        'certifications',
+        'deactivated',
+        'deactivatedAt'
+      ];
+      let required = [
+        'uid',
+        'username',
+        'displayName',
+        'bio',
+        'roleCraft',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.uid is string && data.uid == uid &&
+        isValidUsername(data.username) &&
+        isValidString(data.displayName, 0, 80) &&
+        isValidString(data.bio, 0, 280) &&
+        isValidString(data.roleCraft, 0, 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidOptionalString(data, 'organization', 0, 120) &&
+        isValidOptionalString(data, 'location', 0, 100) &&
+        isValidOptionalString(data, 'photoURL', 0, 500) &&
+        isValidOptionalList(data, 'socialLinks', 10) &&
+        isValidOptionalList(data, 'projects', 50) &&
+        isValidOptionalList(data, 'workExperience', 50) &&
+        isValidOptionalList(data, 'education', 30) &&
+        isValidOptionalList(data, 'certifications', 50) &&
+        (!('deactivated' in data) || data.deactivated is bool) &&
+        (!('deactivatedAt' in data) || data.deactivatedAt == null || data.deactivatedAt is timestamp);
+    }
+
+    function isValidUsernameDoc(data, username) {
+      let fields = ['uid', 'username', 'createdAt'];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.uid is string && data.uid == request.auth.uid &&
+        data.username is string && data.username == username &&
+        isValidUsername(username) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      let allowed = [
+        'authorUid',
+        'authorUsername',
+        'authorDisplayName',
+        'authorRoleCraft',
+        'title',
+        'content',
+        'category',
+        'reactionCounts',
+        'totalReactions',
+        'repliesCount',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'authorUid',
+        'authorUsername',
+        'authorDisplayName',
+        'content',
+        'category',
+        'reactionCounts',
+        'totalReactions',
+        'repliesCount',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.authorUid is string && data.authorUid.size() > 0 && data.authorUid.size() <= 128 &&
+        isValidString(data.authorUsername, 3, 24) &&
+        isValidString(data.authorDisplayName, 0, 80) &&
+        (!('authorRoleCraft' in data) || isValidString(data.authorRoleCraft, 0, 80)) &&
+        (!('title' in data) || isValidString(data.title, 0, 140)) &&
+        isValidString(data.content, 1, 4000) &&
+        isValidCategory(data.category) &&
+        isValidReactionCounts(data.reactionCounts) &&
+        data.totalReactions is int &&
+        data.totalReactions >= 0 &&
+        data.totalReactions == reactionCountsSum(data.reactionCounts) &&
+        data.repliesCount is int &&
+        data.repliesCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReaction(data, uid) {
+      let fields = ['uid', 'username', 'type', 'createdAt'];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.uid is string && data.uid == uid && data.uid == request.auth.uid &&
+        isValidString(data.username, 3, 24) &&
+        isValidReactionType(data.type) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReply(data, postId) {
+      let fields = [
+        'postId',
+        'parentReplyId',
+        'rootReplyId',
+        'replyToUsername',
+        'depth',
+        'authorUid',
+        'authorUsername',
+        'authorDisplayName',
+        'content',
+        'isDeleted',
+        'likesCount',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.postId is string && data.postId == postId &&
+        (data.parentReplyId == null || isValidString(data.parentReplyId, 1, 128)) &&
+        (data.rootReplyId == null || isValidString(data.rootReplyId, 1, 128)) &&
+        (data.replyToUsername == null || isValidString(data.replyToUsername, 0, 24)) &&
+        data.depth is int && data.depth >= 0 && data.depth <= 20 &&
+        data.authorUid is string && data.authorUid.size() > 0 && data.authorUid.size() <= 128 &&
+        isValidString(data.authorUsername, 3, 24) &&
+        isValidString(data.authorDisplayName, 0, 80) &&
+        data.isDeleted is bool &&
+        data.content is string &&
+        (
+          (data.isDeleted == true && data.content.size() <= 2000) ||
+          (data.isDeleted == false && data.content.size() >= 1 && data.content.size() <= 2000)
+        ) &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReplyLike(data, uid) {
+      let fields = ['uid', 'username', 'createdAt'];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.uid is string && data.uid == uid && data.uid == request.auth.uid &&
+        isValidString(data.username, 3, 24) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFollow(data, followId) {
+      let fields = ['followerUid', 'targetUid', 'followerUsername', 'targetUsername', 'createdAt'];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.followerUid is string && data.followerUid == request.auth.uid &&
+        data.targetUid is string && data.targetUid.size() > 0 && data.targetUid.size() <= 128 &&
+        data.followerUid != data.targetUid &&
+        followId == data.followerUid + '_' + data.targetUid &&
+        isValidString(data.followerUsername, 3, 24) &&
+        isValidString(data.targetUsername, 3, 24) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidConversation(data, dmId) {
+      let fields = [
+        'participants',
+        'participantMap',
+        'lastMessageText',
+        'lastMessageSenderUid',
+        'lastMessageAt',
+        'readAt',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.participants is list &&
+        data.participants.size() == 2 &&
+        data.participants[0] is string && data.participants[0].size() > 0 && data.participants[0].size() <= 128 &&
+        data.participants[1] is string && data.participants[1].size() > 0 && data.participants[1].size() <= 128 &&
+        data.participants[0] < data.participants[1] &&
+        dmId == data.participants[0] + '__' + data.participants[1] &&
+        isValidParticipantMap(data.participantMap, data.participants) &&
+        isValidString(data.lastMessageText, 0, 500) &&
+        data.lastMessageSenderUid is string && data.lastMessageSenderUid.size() <= 128 &&
+        (data.lastMessageAt == null || data.lastMessageAt is timestamp) &&
+        isValidReadAt(data.readAt, data.participants) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      let fields = ['senderUid', 'senderUsername', 'text', 'createdAt'];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.senderUid is string && data.senderUid == request.auth.uid &&
+        isValidString(data.senderUsername, 3, 24) &&
+        isValidString(data.text, 1, 4000) &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Authenticated community profiles (strictly no PII / email)
+    match /profiles/{uid} {
+      allow get: if isAuthenticated() && (
+        request.auth.uid == uid ||
+        (resource != null && (!('deactivated' in resource.data) || resource.data.deactivated != true))
+      );
+      allow list: if isAuthenticated();
+      allow create: if isOwner(uid) &&
+        isValidProfile(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+        isValidProfile(request.resource.data, uid) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.username == resource.data.username &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(uid);
+    }
+
+    // 2. Unique username reservations (cannot be renamed; owner can delete for account deletion)
+    match /usernames/{username} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        isValidUsernameDoc(request.resource.data, username);
+      allow update: if false;
+      allow delete: if isAuthenticated() &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    // 3. Community posts
+    match /posts/{postId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        isValidPost(request.resource.data) &&
+        request.resource.data.authorUid == request.auth.uid &&
+        request.resource.data.reactionCounts.like == 0 &&
+        request.resource.data.reactionCounts.insightful == 0 &&
+        request.resource.data.reactionCounts.helpful == 0 &&
+        request.resource.data.reactionCounts.agree == 0 &&
+        request.resource.data.totalReactions == 0 &&
+        request.resource.data.repliesCount == 0;
+
+      allow update: if isAuthenticated() &&
+        isValidPost(request.resource.data) &&
+        request.resource.data.authorUid == resource.data.authorUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (
+          // Author editing post text/category
+          (
+            resource.data.authorUid == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['title', 'content', 'category', 'updatedAt'])
+          ) ||
+          // Any authenticated user updating reaction counters
+          (
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['reactionCounts', 'totalReactions', 'updatedAt']) &&
+            isValidReactionDelta(
+              resource.data.reactionCounts,
+              request.resource.data.reactionCounts,
+              resource.data.totalReactions,
+              request.resource.data.totalReactions
+            )
+          ) ||
+          // Any authenticated user updating reply counter (+1 or -1)
+          (
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['repliesCount', 'updatedAt']) &&
+            math.abs(request.resource.data.repliesCount - resource.data.repliesCount) == 1
+          )
+        );
+
+      allow delete: if isAuthenticated() &&
+        resource.data.authorUid == request.auth.uid;
+
+      // 4. Per-user reaction records on a post
+      match /reactions/{uid} {
+        allow read: if isAuthenticated();
+        allow create: if isOwner(uid) &&
+          isValidReaction(request.resource.data, uid);
+        allow update: if isOwner(uid) &&
+          isValidReaction(request.resource.data, uid) &&
+          request.resource.data.uid == resource.data.uid;
+        allow delete: if isOwner(uid);
+      }
+
+      // 5. Nested replies on a post
+      match /replies/{replyId} {
+        allow read: if isAuthenticated();
+
+        allow create: if isAuthenticated() &&
+          isValidReply(request.resource.data, postId) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          request.resource.data.isDeleted == false &&
+          request.resource.data.likesCount == 0;
+
+        allow update: if isAuthenticated() &&
+          isValidReply(request.resource.data, postId) &&
+          request.resource.data.authorUid == resource.data.authorUid &&
+          request.resource.data.postId == resource.data.postId &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          (
+            // Author editing or soft-deleting (cannot un-delete)
+            (
+              resource.data.authorUid == request.auth.uid &&
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['content', 'isDeleted', 'updatedAt']) &&
+              !(resource.data.isDeleted == true && request.resource.data.isDeleted == false)
+            ) ||
+            // Any authenticated user toggling like count (+1 or -1)
+            (
+              request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['likesCount', 'updatedAt']) &&
+              math.abs(request.resource.data.likesCount - resource.data.likesCount) == 1
+            )
+          );
+
+        allow delete: if isAuthenticated() &&
+          resource.data.authorUid == request.auth.uid;
+
+        // 6. Per-user likes on a reply
+        match /likes/{uid} {
+          allow read: if isAuthenticated();
+          allow create: if isOwner(uid) &&
+            isValidReplyLike(request.resource.data, uid);
+          allow update: if false;
+          allow delete: if isOwner(uid);
+        }
+      }
+    }
+
+    // 7. Follow graph (deterministic doc id: followerUid_targetUid)
+    match /follows/{followId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        isValidFollow(request.resource.data, followId);
+      allow update: if false;
+      allow delete: if isAuthenticated() && (
+        resource.data.followerUid == request.auth.uid ||
+        resource.data.targetUid == request.auth.uid
+      );
+    }
+
+    // 8. Private direct message conversations (deterministic doc id: uidA__uidB)
+    match /conversations/{dmId} {
+      // Allow get on non-existent docs only if the caller's uid is in the canonical dmId
+      // to support get-before-create without exposing an existence oracle for other pairs.
+      allow get: if isAuthenticated() && (
+        (resource != null && request.auth.uid in resource.data.participants) ||
+        (resource == null && isParticipantInDmId(dmId))
+      );
+      allow list: if isAuthenticated() &&
+        request.auth.uid in resource.data.participants;
+
+      allow create: if isAuthenticated() &&
+        isValidConversation(request.resource.data, dmId) &&
+        request.auth.uid in request.resource.data.participants &&
+        (
+          request.resource.data.lastMessageSenderUid == '' ||
+          request.resource.data.lastMessageSenderUid == request.auth.uid
+        );
+
+      allow update: if isAuthenticated() &&
+        request.auth.uid in resource.data.participants &&
+        isValidConversation(request.resource.data, dmId) &&
+        request.resource.data.participants == resource.data.participants &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'lastMessageText',
+            'lastMessageSenderUid',
+            'lastMessageAt',
+            'updatedAt',
+            'readAt',
+            'participantMap'
+          ]) &&
+        (
+          !('lastMessageText' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          request.resource.data.lastMessageSenderUid == request.auth.uid
+        ) &&
+        (
+          request.resource.data.lastMessageSenderUid == resource.data.lastMessageSenderUid ||
+          request.resource.data.lastMessageSenderUid == request.auth.uid
+        );
+
+      allow delete: if isAuthenticated() &&
+        request.auth.uid in resource.data.participants;
+
+      // 9. Direct messages within a conversation
+      match /messages/{messageId} {
+        allow read: if isConversationParticipant(dmId) ||
+          (isAuthenticated() && !exists(/databases/$(database)/documents/conversations/$(dmId)) && isParticipantInDmId(dmId));
+        allow create: if isConversationParticipant(dmId) &&
+          isValidMessage(request.resource.data);
+        allow update: if false;
+        allow delete: if isConversationParticipant(dmId) &&
+          resource.data.senderUid == request.auth.uid;
+      }
+    }
+
+    // 10. Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

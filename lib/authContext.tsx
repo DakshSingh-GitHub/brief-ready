@@ -9,9 +9,13 @@ import React, {
   useState,
 } from "react";
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -19,6 +23,13 @@ import {
   type User,
 } from "firebase/auth";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
+import {
+  deactivateCommunityAccount,
+  deleteCommunityAccountData,
+  ensureCommunityProfile,
+  updateCommunityProfile,
+} from "@/lib/communityStore";
+import { deriveBaseUsername } from "@/lib/communityUtils";
 import { loadUserProfile, saveUserProfile as persistUserProfile } from "@/lib/profileStore";
 import type { UserProfile } from "@/lib/types";
 
@@ -32,6 +43,8 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   updateDisplayName: (displayName: string) => Promise<void>;
   saveUserProfile: (next: Omit<UserProfile, "uid" | "email" | "updated_at">) => Promise<UserProfile>;
+  deactivateAccount: () => Promise<void>;
+  deleteAccount: (password?: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -48,22 +61,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       queueMicrotask(() => setLoading(false));
       return;
     }
+    let cancelled = false;
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
-        setProfile(
-          loadUserProfile(
-            nextUser.uid,
-            nextUser.displayName ?? "",
-            nextUser.email ?? ""
-          )
+        const local = loadUserProfile(
+          nextUser.uid,
+          nextUser.displayName ?? "",
+          nextUser.email ?? "",
+          nextUser.photoURL ?? ""
         );
+        setProfile(local);
+        setLoading(false);
+
+        // Ensure a unique community username exists in Firestore (defaults to email local-part)
+        // and sync the user's Google/Gmail profile photoURL.
+        ensureCommunityProfile({
+          uid: nextUser.uid,
+          email: nextUser.email ?? "",
+          displayName: local.display_name || nextUser.displayName || "",
+          photoURL: nextUser.photoURL ?? "",
+          bio: local.bio,
+          roleCraft: local.role_craft,
+        })
+          .then((remote) => {
+            if (cancelled) return;
+            const merged = persistUserProfile({
+              uid: nextUser.uid,
+              email: nextUser.email ?? "",
+              username: remote.username,
+              display_name: remote.displayName || local.display_name,
+              photoURL: remote.photoURL || nextUser.photoURL || local.photoURL,
+              bio: remote.bio || local.bio,
+              role_craft: remote.roleCraft || local.role_craft,
+              default_signature: local.default_signature,
+              updated_at: remote.updatedAt,
+            });
+            setProfile(merged);
+          })
+          .catch(() => {
+            // Keep local profile fallback (e.g. offline or Firestore rules not yet deployed).
+          });
       } else {
         setProfile(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
-    return () => unsub();
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, []);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
@@ -101,24 +148,89 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (next: Omit<UserProfile, "uid" | "email" | "updated_at">) => {
       if (!user) throw new Error("Sign in to edit your account profile.");
       const auth = getFirebaseAuth();
-      if (auth?.currentUser && next.display_name.trim() !== (user.displayName ?? "")) {
+      const trimmedName = next.display_name.trim();
+      // Usernames are permanent after initial provisioning.
+      const lockedUsername = profile?.username || deriveBaseUsername(user.email, user.uid);
+
+      let finalUsername = lockedUsername;
+      let updatedAt = new Date().toISOString();
+      try {
+        const remote = await updateCommunityProfile({
+          uid: user.uid,
+          email: user.email ?? "",
+          displayName: trimmedName,
+          bio: next.bio,
+          roleCraft: next.role_craft,
+        });
+        finalUsername = remote.username;
+        updatedAt = remote.updatedAt;
+      } catch {
+        // Preserve local save if Firestore is temporarily unavailable.
+      }
+
+      if (auth?.currentUser && trimmedName !== (user.displayName ?? "")) {
         await firebaseUpdateProfile(auth.currentUser, {
-          displayName: next.display_name.trim(),
+          displayName: trimmedName,
         });
       }
       const saved = persistUserProfile({
         uid: user.uid,
+        username: finalUsername,
         email: user.email ?? "",
-        display_name: next.display_name.trim(),
+        photoURL: profile?.photoURL || user.photoURL || undefined,
+        display_name: trimmedName,
         bio: next.bio,
         role_craft: next.role_craft,
         default_signature: next.default_signature,
-        updated_at: new Date().toISOString(),
+        updated_at: updatedAt,
       });
       setProfile(saved);
       return saved;
     },
-    [user]
+    [user, profile?.username, profile?.photoURL]
+  );
+
+  const deactivateAccount = useCallback(async () => {
+    const auth = getFirebaseAuth();
+    if (!auth || !auth.currentUser) throw new Error("Not signed in.");
+    await deactivateCommunityAccount(auth.currentUser.uid);
+    await signOut(auth);
+  }, []);
+
+  const deleteAccount = useCallback(
+    async (password?: string) => {
+      const auth = getFirebaseAuth();
+      const currentUser = auth?.currentUser;
+      if (!auth || !currentUser) throw new Error("Not signed in.");
+
+      const providerIds = currentUser.providerData.map((p) => p.providerId);
+      if (providerIds.includes("password")) {
+        if (!currentUser.email) {
+          throw new Error("Could not determine account email for verification.");
+        }
+        if (!password) {
+          throw new Error("Please enter your password to confirm account deletion.");
+        }
+        const credential = EmailAuthProvider.credential(currentUser.email, password);
+        await reauthenticateWithCredential(currentUser, credential);
+      } else if (providerIds.includes("google.com")) {
+        const provider = new GoogleAuthProvider();
+        await reauthenticateWithPopup(currentUser, provider);
+      }
+
+      const uid = currentUser.uid;
+      const username = profile?.username;
+      await deleteCommunityAccountData(uid, username);
+
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(`briefready_profile_${uid}`);
+      }
+
+      await deleteUser(currentUser);
+      setUser(null);
+      setProfile(null);
+    },
+    [profile?.username]
   );
 
   const logout = useCallback(async () => {
@@ -138,6 +250,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInWithGoogle,
       updateDisplayName,
       saveUserProfile,
+      deactivateAccount,
+      deleteAccount,
       logout,
     }),
     [
@@ -149,6 +263,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInWithGoogle,
       updateDisplayName,
       saveUserProfile,
+      deactivateAccount,
+      deleteAccount,
       logout,
     ]
   );

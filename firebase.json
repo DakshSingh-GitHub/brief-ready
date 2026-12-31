@@ -1,4 +1,8 @@
 {
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
   "hosting": {
     "target": "brief-ready",
     "public": "out",
@@ -10,6 +14,10 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "rewrites": [
+      {
+        "source": "/user/**",
+        "destination": "/user.html"
+      },
       {
         "source": "**",
         "destination": "/index.html"

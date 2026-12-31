@@ -3,18 +3,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LayoutDashboard, LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Settings, UserRound, Users } from "lucide-react";
 import { BriefReadyLogo } from "@/components/BriefReadyLogo";
+import { UserAvatar } from "@/components/community/UserAvatar";
 import { useAuth } from "@/lib/authContext";
-
-function getInitials(name: string, email: string): string {
-  const source = name.trim() || email.trim() || "U";
-  const parts = source.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
 
 export function TopNavbar() {
   const pathname = usePathname();
@@ -72,22 +64,40 @@ export function TopNavbar() {
 
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary navigation">
             {user && (
-              <Link
-                href="/dashboard"
-                className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
-                style={{
-                  backgroundColor:
-                    pathname === "/dashboard" || pathname.startsWith("/dashboard/")
-                      ? "var(--bg-raised)"
-                      : "transparent",
-                  color:
-                    pathname === "/dashboard" || pathname.startsWith("/dashboard/")
-                      ? "var(--text-primary)"
-                      : "var(--text-secondary)",
-                }}
-              >
-                Dashboard
-              </Link>
+              <>
+                <Link
+                  href="/dashboard"
+                  className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
+                  style={{
+                    backgroundColor:
+                      pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+                        ? "var(--bg-raised)"
+                        : "transparent",
+                    color:
+                      pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+                        ? "var(--text-primary)"
+                        : "var(--text-secondary)",
+                  }}
+                >
+                  Dashboard
+                </Link>
+                <Link
+                  href="/community/feed"
+                  className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
+                  style={{
+                    backgroundColor:
+                      pathname === "/community" || pathname.startsWith("/community/")
+                        ? "var(--bg-raised)"
+                        : "transparent",
+                    color:
+                      pathname === "/community" || pathname.startsWith("/community/")
+                        ? "var(--text-primary)"
+                        : "var(--text-secondary)",
+                  }}
+                >
+                  Community
+                </Link>
+              </>
             )}
             <Link
               href="/how-to-use"
@@ -149,15 +159,16 @@ export function TopNavbar() {
                   color: "var(--text-primary)",
                 }}
               >
-                <span
-                  className="flex h-6 w-6 items-center justify-center rounded-[6px] font-mono text-[11px] font-medium"
+                <UserAvatar
+                  photoURL={profile?.photoURL || user.photoURL}
+                  name={displayName}
+                  fallback={user.email ?? ""}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-medium"
                   style={{
                     backgroundColor: "var(--accent-soft)",
                     color: "var(--accent)",
                   }}
-                >
-                  {getInitials(displayName, user.email ?? "")}
-                </span>
+                />
                 <span className="hidden max-w-[140px] truncate sm:inline">{displayName}</span>
                 <ChevronDown size={15} strokeWidth={1.5} style={{ color: "var(--text-muted)" }} />
               </button>
@@ -186,18 +197,38 @@ export function TopNavbar() {
                       className="truncate text-[12px]"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      {user.email}
+                      {profile?.username ? `@${profile.username}` : user.email}
                     </p>
                   </div>
 
+                  {profile?.username && (
+                    <a
+                      role="menuitem"
+                      href={`/user/${encodeURIComponent(profile.username)}`}
+                      onClick={() => setMenuOpenPath(null)}
+                      className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                    >
+                      <UserRound size={16} strokeWidth={1.5} />
+                      <span>My Profile</span>
+                    </a>
+                  )}
                   <Link
                     role="menuitem"
                     href="/manage-account"
                     onClick={() => setMenuOpenPath(null)}
                     className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
                   >
-                    <UserRound size={16} strokeWidth={1.5} />
+                    <Settings size={16} strokeWidth={1.5} />
                     <span>Manage Account</span>
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/community/feed"
+                    onClick={() => setMenuOpenPath(null)}
+                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                  >
+                    <Users size={16} strokeWidth={1.5} />
+                    <span>Community</span>
                   </Link>
                   <Link
                     role="menuitem"

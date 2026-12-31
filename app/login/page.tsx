@@ -12,6 +12,8 @@ function getSafeNextPath(): string {
   const raw = new URLSearchParams(window.location.search).get("next") || "";
   if (
     raw.startsWith("/dashboard") ||
+    raw.startsWith("/community") ||
+    raw.startsWith("/user") ||
     raw.startsWith("/manage-account") ||
     raw.startsWith("/settings")
   ) {
@@ -60,6 +62,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice] = useState<"deactivated" | "deleted" | null>(() => {
+    if (typeof window === "undefined") return null;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("deactivated") === "1") return "deactivated";
+    if (params.get("deleted") === "1") return "deleted";
+    return null;
+  });
 
   useEffect(() => {
     if (!loading && user) {
@@ -135,6 +144,26 @@ export default function LoginPage() {
               <code className="font-mono text-[12px]">PROJECT_ID</code>, and{" "}
               <code className="font-mono text-[12px]">APP_ID</code> to enable sign-in.
             </p>
+          </div>
+        )}
+
+        {notice && (
+          <div
+            className="mb-4 rounded-[12px] border p-3.5 text-[13px] leading-relaxed"
+            style={{
+              backgroundColor:
+                notice === "deactivated" ? "var(--unclear-bg)" : "var(--confirmed-bg)",
+              borderColor:
+                notice === "deactivated"
+                  ? "var(--unclear-border)"
+                  : "var(--confirmed-border)",
+              color:
+                notice === "deactivated" ? "var(--unclear-fg)" : "var(--confirmed-fg)",
+            }}
+          >
+            {notice === "deactivated"
+              ? "Your account has been deactivated and is hidden from everyone. Sign back in anytime to automatically reactivate it."
+              : "Your account and records have been permanently deleted."}
           </div>
         )}
 
