@@ -262,7 +262,7 @@ export default function CommunityMessagesPage() {
       >
         {/* Left: Inbox & Member Search */}
         <section
-          className={`flex flex-col border-b lg:col-span-4 lg:border-r lg:border-b-0 ${
+          className={`flex max-h-[70vh] min-h-0 flex-col border-b lg:col-span-4 lg:max-h-none lg:border-r lg:border-b-0 ${
             activePeer ? "hidden lg:flex" : "flex"
           }`}
           style={{ borderColor: "var(--border-hairline)" }}
@@ -294,7 +294,7 @@ export default function CommunityMessagesPage() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2">
+          <div className="min-h-0 flex-1 overflow-y-auto p-2">
             {filteredConversations.length > 0 && (
               <div className="mb-3">
                 <p
@@ -432,7 +432,7 @@ export default function CommunityMessagesPage() {
 
         {/* Right: Active Conversation Thread */}
         <section
-          className={`flex flex-col lg:col-span-8 ${
+          className={`flex max-h-[75vh] min-h-0 flex-col lg:col-span-8 lg:max-h-none ${
             activePeer ? "flex" : "hidden lg:flex"
           }`}
         >
@@ -506,7 +506,7 @@ export default function CommunityMessagesPage() {
               </div>
 
               {/* Message list */}
-              <div className="flex-1 overflow-y-auto px-4 py-4">
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
                 {loadingMessages ? (
                   <div
                     className="flex items-center justify-center gap-2 py-12 text-[13px]"
