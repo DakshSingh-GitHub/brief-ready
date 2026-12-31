@@ -104,11 +104,20 @@ export interface QuarantinedItem {
   reason: string;
 }
 
+export type PriorityTier = "critical" | "high" | "medium" | "low";
+
 export interface ImpactScores {
   scope: number;
   cost: number;
   timeline: number;
   blocker: number;
+  complexity?: number | null;
+}
+
+export interface ImpactExplanations {
+  cost: string;
+  timeline: string;
+  complexity: string;
 }
 
 export interface ClarificationQuestion {
@@ -120,6 +129,8 @@ export interface ClarificationQuestion {
   why_it_matters: string;
   impact_scores: ImpactScores;
   priority_score: number;
+  priority_tier?: PriorityTier | null;
+  impact_explanations?: ImpactExplanations | null;
   selected: boolean;
 }
 

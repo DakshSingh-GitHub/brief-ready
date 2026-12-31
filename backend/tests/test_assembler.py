@@ -11,6 +11,7 @@ from app.models.schemas import (
 from app.services.assembler import (
     assemble_confirmed_only_brief,
     compute_priority_score,
+    compute_priority_tier,
     rank_and_cap_questions,
 )
 
@@ -18,6 +19,16 @@ from app.services.assembler import (
 def test_compute_priority_score_formula() -> None:
     scores = ImpactScores(scope=5, cost=4, timeline=3, blocker=2)
     assert compute_priority_score(scores) == 3.75
+
+
+def test_compute_priority_score_with_complexity_and_tier() -> None:
+    scores = ImpactScores(scope=5, cost=4, timeline=3, blocker=2, complexity=4)
+    # 0.25*5 + 0.25*4 + 0.20*3 + 0.15*2 + 0.15*4 = 3.75
+    assert compute_priority_score(scores) == 3.75
+    assert compute_priority_tier(4.2) == "critical"
+    assert compute_priority_tier(3.5) == "high"
+    assert compute_priority_tier(2.6) == "medium"
+    assert compute_priority_tier(2.0) == "low"
 
 
 def test_rank_and_cap_questions_recomputes_scores_and_caps_at_7() -> None:
@@ -45,6 +56,14 @@ def test_rank_and_cap_questions_recomputes_scores_and_caps_at_7() -> None:
     assert scores == sorted(scores, reverse=True)
     assert all(
         q.priority_score == compute_priority_score(q.impact_scores) for q in ranked
+    )
+    assert all(q.priority_tier == compute_priority_tier(q.priority_score) for q in ranked)
+    assert all(
+        q.impact_explanations is not None
+        and q.impact_explanations.cost
+        and q.impact_explanations.timeline
+        and q.impact_explanations.complexity
+        for q in ranked
     )
 
 

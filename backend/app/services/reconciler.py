@@ -12,6 +12,7 @@ from app.models.schemas import (
     ClarificationQuestion,
     ConfirmedItem,
     ContradictionItem,
+    ImpactExplanations,
     ImpactScores,
     MessageRecord,
     MissingItem,
@@ -21,7 +22,7 @@ from app.models.schemas import (
     VagueTermHit,
     VersionDiffSummary,
 )
-from app.services.assembler import compute_priority_score
+from app.services.assembler import compute_priority_score, compute_priority_tier
 from app.services.extractor import (
     ExtractedConfirmed,
     ExtractedContradiction,
@@ -219,32 +220,35 @@ class ReplyReconciliationService:
             for idx, item in enumerate(payload.missing, start=1)
         ]
 
-        raw_questions = [
-            ClarificationQuestion(
-                id=f"q_{idx}",
-                rubric_key=item.rubric_key,
-                question_friendly=item.question_friendly,
-                question_concise=item.question_concise,
-                question_formal=item.question_formal,
-                why_it_matters=item.why_it_matters,
-                impact_scores=ImpactScores(
-                    scope=item.scope,
-                    cost=item.cost,
-                    timeline=item.timeline,
-                    blocker=item.blocker,
-                ),
-                priority_score=compute_priority_score(
-                    ImpactScores(
-                        scope=item.scope,
-                        cost=item.cost,
-                        timeline=item.timeline,
-                        blocker=item.blocker,
-                    )
-                ),
-                selected=True,
+        raw_questions = []
+        for idx, item in enumerate(payload.questions, start=1):
+            scores = ImpactScores(
+                scope=item.scope,
+                cost=item.cost,
+                timeline=item.timeline,
+                blocker=item.blocker,
+                complexity=item.complexity,
             )
-            for idx, item in enumerate(payload.questions, start=1)
-        ]
+            score = compute_priority_score(scores)
+            raw_questions.append(
+                ClarificationQuestion(
+                    id=f"q_{idx}",
+                    rubric_key=item.rubric_key,
+                    question_friendly=item.question_friendly,
+                    question_concise=item.question_concise,
+                    question_formal=item.question_formal,
+                    why_it_matters=item.why_it_matters,
+                    impact_scores=scores,
+                    priority_score=score,
+                    priority_tier=compute_priority_tier(score),
+                    impact_explanations=ImpactExplanations(
+                        cost=item.cost_impact.strip(),
+                        timeline=item.timeline_impact.strip(),
+                        complexity=item.complexity_impact.strip(),
+                    ),
+                    selected=True,
+                )
+            )
 
         missing, ranked_questions = _backfill_missing_and_questions(
             effective_type, confirmed, missing_raw, raw_questions

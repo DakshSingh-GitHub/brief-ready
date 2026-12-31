@@ -11,7 +11,9 @@ from app.models.schemas import (
     ClarificationQuestion,
     ConfirmedItem,
     EditableBrief,
+    ImpactExplanations,
     ImpactScores,
+    PriorityTier,
     ProjectType,
     TBC_MARKER,
 )
@@ -22,7 +24,22 @@ def _utc_now() -> str:
 
 
 def compute_priority_score(scores: ImpactScores) -> float:
-    """Weighted deterministic priority formula: 0.35*S + 0.25*C + 0.20*T + 0.20*B."""
+    """Weighted deterministic priority formula.
+
+    When technical complexity (X) is provided:
+        0.25*S + 0.25*C + 0.20*T + 0.15*B + 0.15*X
+    For legacy scores without complexity:
+        0.35*S + 0.25*C + 0.20*T + 0.20*B
+    """
+    if scores.complexity is not None:
+        return round(
+            0.25 * scores.scope
+            + 0.25 * scores.cost
+            + 0.20 * scores.timeline
+            + 0.15 * scores.blocker
+            + 0.15 * scores.complexity,
+            2,
+        )
     return round(
         0.35 * scores.scope
         + 0.25 * scores.cost
@@ -32,10 +49,54 @@ def compute_priority_score(scores: ImpactScores) -> float:
     )
 
 
+def compute_priority_tier(score: float) -> PriorityTier:
+    """Map numeric priority score (1–5) to a readable importance tier."""
+    if score >= 4.0:
+        return "critical"
+    if score >= 3.2:
+        return "high"
+    if score >= 2.4:
+        return "medium"
+    return "low"
+
+
+def _level_label(value: int) -> str:
+    if value >= 4:
+        return "High"
+    if value == 3:
+        return "Moderate"
+    return "Low"
+
+
+def build_fallback_explanations(
+    scores: ImpactScores,
+    why_it_matters: str = "",
+) -> ImpactExplanations:
+    """Build deterministic qualitative impact explanations without inventing figures."""
+    complexity_val = scores.complexity if scores.complexity is not None else max(
+        1, min(5, round((scores.scope + scores.blocker) / 2))
+    )
+    hint = f" ({why_it_matters.strip().rstrip('.')})" if why_it_matters.strip() else ""
+    cost_note = (
+        f"{_level_label(scores.cost)} cost risk: leaving this open can trigger rework or unbilled scope expansion{hint}."
+    )
+    timeline_note = (
+        f"{_level_label(scores.timeline)} timeline risk: delays sign-off and can push delivery milestones back."
+    )
+    complexity_note = (
+        f"{_level_label(complexity_val)} technical complexity risk: affects architecture, integrations, or implementation effort."
+    )
+    return ImpactExplanations(
+        cost=cost_note,
+        timeline=timeline_note,
+        complexity=complexity_note,
+    )
+
+
 def rank_and_cap_questions(
     candidates: list[ClarificationQuestion], max_questions: int = 7
 ) -> list[ClarificationQuestion]:
-    """Recompute scores deterministically, deduplicate, sort, and cap at max_questions."""
+    """Recompute scores & tiers deterministically, deduplicate, sort, and cap at max_questions."""
     deduped: list[ClarificationQuestion] = []
     seen_keys: set[str] = set()
     seen_texts: set[str] = set()
@@ -52,7 +113,31 @@ def rank_and_cap_questions(
             seen_texts.add(norm_text)
 
         score = compute_priority_score(q.impact_scores)
-        deduped.append(q.model_copy(update={"priority_score": score}))
+        tier = compute_priority_tier(score)
+        explanations = q.impact_explanations
+        if explanations is None or not (
+            explanations.cost.strip()
+            and explanations.timeline.strip()
+            and explanations.complexity.strip()
+        ):
+            fallback = build_fallback_explanations(q.impact_scores, q.why_it_matters)
+            explanations = ImpactExplanations(
+                cost=(explanations.cost.strip() if explanations else "") or fallback.cost,
+                timeline=(explanations.timeline.strip() if explanations else "")
+                or fallback.timeline,
+                complexity=(explanations.complexity.strip() if explanations else "")
+                or fallback.complexity,
+            )
+
+        deduped.append(
+            q.model_copy(
+                update={
+                    "priority_score": score,
+                    "priority_tier": tier,
+                    "impact_explanations": explanations,
+                }
+            )
+        )
 
     deduped.sort(
         key=lambda q: (

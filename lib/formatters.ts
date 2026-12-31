@@ -1,9 +1,60 @@
-import type { ClarificationQuestion, QuestionTone, SessionResponse } from "@/lib/types";
+import type {
+  ClarificationQuestion,
+  ImpactExplanations,
+  PriorityTier,
+  QuestionTone,
+  SessionResponse,
+} from "@/lib/types";
 
 export function pickQuestionText(q: ClarificationQuestion, tone: QuestionTone): string {
   if (tone === "concise") return q.question_concise;
   if (tone === "formal") return q.question_formal;
   return q.question_friendly;
+}
+
+export function getComplexityScore(q: ClarificationQuestion): number {
+  const raw = q.impact_scores.complexity;
+  if (typeof raw === "number" && raw >= 1 && raw <= 5) return Math.round(raw);
+  return Math.max(1, Math.min(5, Math.round((q.impact_scores.scope + q.impact_scores.blocker) / 2)));
+}
+
+export function getPriorityTier(q: ClarificationQuestion): PriorityTier {
+  if (
+    q.priority_tier === "critical" ||
+    q.priority_tier === "high" ||
+    q.priority_tier === "medium" ||
+    q.priority_tier === "low"
+  ) {
+    return q.priority_tier;
+  }
+  if (q.priority_score >= 4.0) return "critical";
+  if (q.priority_score >= 3.2) return "high";
+  if (q.priority_score >= 2.4) return "medium";
+  return "low";
+}
+
+function levelLabel(value: number): string {
+  if (value >= 4) return "High";
+  if (value === 3) return "Moderate";
+  return "Low";
+}
+
+export function getImpactExplanations(q: ClarificationQuestion): ImpactExplanations {
+  const provided = q.impact_explanations;
+  const complexityVal = getComplexityScore(q);
+  const hint = q.why_it_matters.trim().replace(/\.$/, "");
+  const suffix = hint ? ` (${hint})` : "";
+  return {
+    cost:
+      provided?.cost?.trim() ||
+      `${levelLabel(q.impact_scores.cost)} cost risk: leaving this open can trigger rework or unbilled scope expansion${suffix}.`,
+    timeline:
+      provided?.timeline?.trim() ||
+      `${levelLabel(q.impact_scores.timeline)} timeline risk: delays sign-off and can push delivery milestones back.`,
+    complexity:
+      provided?.complexity?.trim() ||
+      `${levelLabel(complexityVal)} technical complexity risk: affects architecture, integrations, or implementation effort.`,
+  };
 }
 
 function getSelectedQuestions(
@@ -25,7 +76,8 @@ export function formatEmailCopy(
   session: SessionResponse,
   tone: QuestionTone,
   selectedQuestionIds: Set<string>,
-  signature?: string
+  signature?: string,
+  includeImpactNotes = false
 ): string {
   const questions = getSelectedQuestions(session, selectedQuestionIds);
   const title = session.brief.project_title || "your project";
@@ -48,7 +100,12 @@ export function formatEmailCopy(
   const questionBlock =
     questions.length > 0
       ? `\n\nQuestions to confirm:\n${questions
-          .map((q, idx) => `${idx + 1}. ${pickQuestionText(q, tone)}`)
+          .map((q, idx) => {
+            const base = `${idx + 1}. ${pickQuestionText(q, tone)}`;
+            if (!includeImpactNotes) return base;
+            const tier = getPriorityTier(q).toUpperCase();
+            return `${base}\n   Why it matters (${tier}): ${q.why_it_matters}`;
+          })
           .join("\n")}`
       : "";
 
@@ -66,7 +123,8 @@ export function formatWhatsAppCopy(
   session: SessionResponse,
   tone: QuestionTone,
   selectedQuestionIds: Set<string>,
-  signature?: string
+  signature?: string,
+  includeImpactNotes = false
 ): string {
   const questions = getSelectedQuestions(session, selectedQuestionIds);
   const title = session.brief.project_title || "the project";
@@ -78,7 +136,11 @@ export function formatWhatsAppCopy(
       ? `Quick questions for *${title}* before I quote:`
       : `Hey! Thanks for sharing the details on *${title}*. Just a few quick questions so we scope this cleanly:`;
 
-  const lines = questions.map((q, idx) => `${idx + 1}. ${pickQuestionText(q, tone)}`);
+  const lines = questions.map((q, idx) => {
+    const base = `${idx + 1}. ${pickQuestionText(q, tone)}`;
+    if (!includeImpactNotes) return base;
+    return `${base} _(affects: cost/timeline/complexity — ${q.why_it_matters})_`;
+  });
   const body = `${intro}\n\n${lines.join("\n")}`;
   return appendSignature(body, signature);
 }
@@ -86,7 +148,8 @@ export function formatWhatsAppCopy(
 export function formatMarkdownBrief(
   session: SessionResponse,
   tone: QuestionTone,
-  selectedQuestionIds: Set<string>
+  selectedQuestionIds: Set<string>,
+  includeImpactNotes = false
 ): string {
   const latest = session.versions[session.versions.length - 1];
   const questions = getSelectedQuestions(session, selectedQuestionIds);
@@ -99,10 +162,18 @@ export function formatMarkdownBrief(
     const status = item.status === "tbc" ? " _(To be confirmed)_" : "";
     return `- [${box}] ${item.text}${status}`;
   });
-  const questionLines = questions.map(
-    (q, idx) =>
-      `${idx + 1}. ${pickQuestionText(q, tone)} _(Priority ${q.priority_score.toFixed(2)})_`
-  );
+  const questionLines = questions.map((q, idx) => {
+    const tier = getPriorityTier(q);
+    const base = `${idx + 1}. **[${tier.toUpperCase()}]** ${pickQuestionText(q, tone)} _(Priority ${q.priority_score.toFixed(2)})_`;
+    if (!includeImpactNotes) return base;
+    const exp = getImpactExplanations(q);
+    return [
+      base,
+      `   - **Cost:** ${exp.cost}`,
+      `   - **Timeline:** ${exp.timeline}`,
+      `   - **Technical Complexity:** ${exp.complexity}`,
+    ].join("\n");
+  });
 
   const sections = [
     `# ${session.brief.project_title}`,

@@ -14,6 +14,7 @@ from app.models.schemas import (
     ClarificationQuestion,
     ConfirmedItem,
     ContradictionItem,
+    ImpactExplanations,
     ImpactScores,
     MessageRecord,
     MissingItem,
@@ -22,7 +23,12 @@ from app.models.schemas import (
     UnclearItem,
     VagueTermHit,
 )
-from app.services.assembler import compute_priority_score, rank_and_cap_questions
+from app.services.assembler import (
+    build_fallback_explanations,
+    compute_priority_score,
+    compute_priority_tier,
+    rank_and_cap_questions,
+)
 from app.services.guardrails import scan_vague_terms, wrap_untrusted_xml
 from app.services.verifier import verify_quote_across_messages, verify_quote_in_text
 
@@ -72,6 +78,10 @@ class ExtractedQuestion(BaseModel):
     cost: int = Field(ge=1, le=5)
     timeline: int = Field(ge=1, le=5)
     blocker: int = Field(ge=1, le=5)
+    complexity: int = Field(default=3, ge=1, le=5)
+    cost_impact: str = ""
+    timeline_impact: str = ""
+    complexity_impact: str = ""
 
 
 class LLMExtractionPayload(BaseModel):
@@ -174,7 +184,10 @@ def _build_initial_system_instruction(project_type_override: ProjectType | None)
         "4. If the text is NOT a software/design/digital project request, set is_project_request=false "
         "and explain briefly in non_project_reason.\n"
         "5. Never include confidence percentages.\n"
-        "6. Score each clarification question from 1 to 5 on scope, cost, timeline, blocker.\n"
+        "6. Score each clarification question from 1 to 5 on scope, cost, timeline, blocker, and complexity.\n"
+        "7. For each clarification question, provide concise qualitative one-line notes in "
+        "cost_impact, timeline_impact, and complexity_impact explaining how leaving it unresolved affects "
+        "cost, timeline, and technical complexity. Never invent dollar amounts or specific dates.\n"
         "Available project archetypes and rubric_keys:\n"
         f"{rubric_summary}"
         f"{override_note}"
@@ -255,7 +268,9 @@ def _backfill_missing_and_questions(
                 cost=ds["cost"],
                 timeline=ds["timeline"],
                 blocker=ds["blocker"],
+                complexity=ds.get("complexity", max(1, min(5, round((ds["scope"] + ds["blocker"]) / 2)))),
             )
+            score = compute_priority_score(scores)
             dq = dec["default_questions"]
             updated_questions.append(
                 ClarificationQuestion(
@@ -266,7 +281,9 @@ def _backfill_missing_and_questions(
                     question_formal=dq["formal"],
                     why_it_matters=dec["why_it_matters"],
                     impact_scores=scores,
-                    priority_score=compute_priority_score(scores),
+                    priority_score=score,
+                    priority_tier=compute_priority_tier(score),
+                    impact_explanations=build_fallback_explanations(scores, dec["why_it_matters"]),
                     selected=True,
                 )
             )
@@ -398,32 +415,36 @@ class BriefExtractionService:
             for idx, item in enumerate(payload.missing, start=1)
         ]
 
-        raw_questions = [
-            ClarificationQuestion(
-                id=f"q_{idx}",
-                rubric_key=item.rubric_key,
-                question_friendly=item.question_friendly,
-                question_concise=item.question_concise,
-                question_formal=item.question_formal,
-                why_it_matters=item.why_it_matters,
-                impact_scores=ImpactScores(
-                    scope=item.scope,
-                    cost=item.cost,
-                    timeline=item.timeline,
-                    blocker=item.blocker,
-                ),
-                priority_score=compute_priority_score(
-                    ImpactScores(
-                        scope=item.scope,
-                        cost=item.cost,
-                        timeline=item.timeline,
-                        blocker=item.blocker,
-                    )
-                ),
-                selected=True,
+        raw_questions = []
+        for idx, item in enumerate(payload.questions, start=1):
+            scores = ImpactScores(
+                scope=item.scope,
+                cost=item.cost,
+                timeline=item.timeline,
+                blocker=item.blocker,
+                complexity=item.complexity,
             )
-            for idx, item in enumerate(payload.questions, start=1)
-        ]
+            score = compute_priority_score(scores)
+            explanations = ImpactExplanations(
+                cost=item.cost_impact.strip(),
+                timeline=item.timeline_impact.strip(),
+                complexity=item.complexity_impact.strip(),
+            )
+            raw_questions.append(
+                ClarificationQuestion(
+                    id=f"q_{idx}",
+                    rubric_key=item.rubric_key,
+                    question_friendly=item.question_friendly,
+                    question_concise=item.question_concise,
+                    question_formal=item.question_formal,
+                    why_it_matters=item.why_it_matters,
+                    impact_scores=scores,
+                    priority_score=score,
+                    priority_tier=compute_priority_tier(score),
+                    impact_explanations=explanations,
+                    selected=True,
+                )
+            )
 
         missing, ranked_questions = _backfill_missing_and_questions(
             effective_type, confirmed, missing, raw_questions

@@ -122,6 +122,9 @@ class QuarantinedItem(BaseModel):
     reason: str
 
 
+PriorityTier = Literal["critical", "high", "medium", "low"]
+
+
 class ImpactScores(BaseModel):
     """Bounded 1–5 ratings used by deterministic priority scoring."""
 
@@ -129,6 +132,15 @@ class ImpactScores(BaseModel):
     cost: int = Field(ge=1, le=5)
     timeline: int = Field(ge=1, le=5)
     blocker: int = Field(ge=1, le=5)
+    complexity: int | None = Field(default=None, ge=1, le=5)
+
+
+class ImpactExplanations(BaseModel):
+    """Qualitative risk explanations for leaving a requirement unresolved."""
+
+    cost: str = ""
+    timeline: str = ""
+    complexity: str = ""
 
 
 class ClarificationQuestion(BaseModel):
@@ -142,6 +154,8 @@ class ClarificationQuestion(BaseModel):
     why_it_matters: str
     impact_scores: ImpactScores
     priority_score: float = Field(ge=1.0, le=5.0)
+    priority_tier: PriorityTier | None = None
+    impact_explanations: ImpactExplanations | None = None
     selected: bool = True
 
 

@@ -101,5 +101,16 @@ describe("copy formatters", () => {
     expect(out).toContain("## Confirmed-Only Brief");
     expect(out).toContain(`**Page Count:** ${TBC_MARKER}`);
     expect(out).toContain("Friendly page count?");
+    expect(out).toContain("**[CRITICAL]**");
+  });
+
+  it("includes cost, timeline, and technical complexity notes when enabled", () => {
+    const emailOut = formatEmailCopy(mockSession, "friendly", selected, undefined, true);
+    expect(emailOut).toContain("Why it matters (CRITICAL): Affects build scope.");
+
+    const mdOut = formatMarkdownBrief(mockSession, "friendly", selected, true);
+    expect(mdOut).toContain("**Cost:**");
+    expect(mdOut).toContain("**Timeline:**");
+    expect(mdOut).toContain("**Technical Complexity:**");
   });
 });
