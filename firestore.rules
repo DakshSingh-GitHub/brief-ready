@@ -124,6 +124,29 @@ service cloud.firestore {
     //   - text: string (required, 1..4000)
     //   - createdAt: timestamp (required)
     //
+    // Collection: admins/{uid}
+    // Access: Get allowed for owner (self-check) or existing admin.
+    //         No list, create, update, or delete (managed only via Console / Admin SDK).
+    // Fields:
+    //   - Existence-based lookup document keyed by Firebase Auth UID.
+    //
+    // Collection: feedback/{feedbackId}
+    // Access: Authenticated create (authorUid == auth.uid, status == 'open').
+    //         Read allowed for admin or feedback author.
+    //         Update allowed for admin only (status and updatedAt only).
+    //         Delete allowed for admin only.
+    // Fields:
+    //   - authorUid: string (required, immutable on update, == auth.uid on create)
+    //   - authorUsername: string (required, 0..32)
+    //   - authorDisplayName: string (required, 0..80)
+    //   - category: string (required, enum: bug | feature | ux | general)
+    //   - rating: int (required, 1..5)
+    //   - message: string (required, 1..3000)
+    //   - pagePath: string (optional, 0..200)
+    //   - status: string (required, enum: open | reviewed | resolved, must be 'open' on create)
+    //   - createdAt: timestamp (required, immutable on update)
+    //   - updatedAt: timestamp (required)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -136,6 +159,11 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     function hasOnlyAllowedFields(data, fields) {
@@ -479,6 +507,52 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidFeedbackCategory(category) {
+      return category in ['bug', 'feature', 'ux', 'general'];
+    }
+
+    function isValidFeedbackStatus(status) {
+      return status in ['open', 'reviewed', 'resolved'];
+    }
+
+    function isValidFeedback(data) {
+      let allowed = [
+        'authorUid',
+        'authorUsername',
+        'authorDisplayName',
+        'category',
+        'rating',
+        'message',
+        'pagePath',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'authorUid',
+        'authorUsername',
+        'authorDisplayName',
+        'category',
+        'rating',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        isValidString(data.authorUid, 1, 128) &&
+        isValidString(data.authorUsername, 0, 32) &&
+        isValidString(data.authorDisplayName, 0, 80) &&
+        isValidFeedbackCategory(data.category) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        isValidString(data.message, 1, 3000) &&
+        isValidOptionalString(data, 'pagePath', 0, 200) &&
+        isValidFeedbackStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -682,7 +756,29 @@ service cloud.firestore {
       }
     }
 
-    // 10. Default deny all other paths
+    // 10. Admin lookup collection (managed only via Firebase Console / Admin SDK)
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list, create, update, delete: if false;
+    }
+
+    // 11. User feedback submissions
+    match /feedback/{feedbackId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource != null && resource.data.authorUid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        isValidFeedback(request.resource.data) &&
+        request.resource.data.authorUid == request.auth.uid &&
+        request.resource.data.status == 'open';
+      allow update: if isAdmin() &&
+        isValidFeedback(request.resource.data) &&
+        request.resource.data.authorUid == resource.data.authorUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 12. Default deny all other paths
     match /{document=**} {
       allow read, write: if false;
     }

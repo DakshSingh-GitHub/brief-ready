@@ -3,10 +3,21 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LayoutDashboard, LogOut, Settings, UserRound, Users } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  MessageSquareHeart,
+  Settings,
+  ShieldCheck,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { BriefReadyLogo } from "@/components/BriefReadyLogo";
+import { markManualHomeNavigation } from "@/components/HomeAuthRedirect";
 import { UserAvatar } from "@/components/community/UserAvatar";
 import { useAuth } from "@/lib/authContext";
+import { isAdminUsername } from "@/lib/feedbackStore";
 
 export function TopNavbar() {
   const pathname = usePathname();
@@ -36,6 +47,7 @@ export function TopNavbar() {
 
   const displayName =
     profile?.display_name || user?.displayName || user?.email?.split("@")[0] || "Account";
+  const isAdmin = Boolean(!isDemo && user && isAdminUsername(profile?.username));
 
   function handleDemoAccount() {
     enterDemoMode();
@@ -62,6 +74,7 @@ export function TopNavbar() {
         <div className="flex items-center gap-6">
           <Link
             href="/"
+            onClick={markManualHomeNavigation}
             className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.015em]"
             style={{ color: "var(--text-primary)" }}
           >
@@ -267,6 +280,26 @@ export function TopNavbar() {
                     <LayoutDashboard size={16} strokeWidth={1.5} />
                     <span>Dashboard</span>
                   </Link>
+                  <Link
+                    role="menuitem"
+                    href="/feedback"
+                    onClick={() => setMenuOpenPath(null)}
+                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                  >
+                    <MessageSquareHeart size={16} strokeWidth={1.5} />
+                    <span>Feedback</span>
+                  </Link>
+                  {isAdmin && (
+                    <Link
+                      role="menuitem"
+                      href="/admin"
+                      onClick={() => setMenuOpenPath(null)}
+                      className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                    >
+                      <ShieldCheck size={16} strokeWidth={1.5} />
+                      <span>Admin</span>
+                    </Link>
+                  )}
 
                   <div
                     className="my-1 border-t"
