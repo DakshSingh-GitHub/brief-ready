@@ -173,3 +173,77 @@ export function createEntryId(prefix: string): string {
   }
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
+
+export type TextSegment =
+  | { type: "text"; value: string }
+  | { type: "link"; label: string; href: string };
+
+const LINK_PATTERN = /\[([^\]\n]{1,120})\]\(((?:https?:\/\/|www\.)[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<]+)/gi;
+
+/**
+ * Split plain text into text and safe http/https link segments.
+ * Supports both markdown links [label](url) and raw URLs.
+ */
+export function parseTextWithLinks(text: string): TextSegment[] {
+  if (!text) return [];
+  const segments: TextSegment[] = [];
+  const pushText = (value: string) => {
+    if (!value) return;
+    const prev = segments[segments.length - 1];
+    if (prev && prev.type === "text") {
+      prev.value += value;
+    } else {
+      segments.push({ type: "text", value });
+    }
+  };
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(LINK_PATTERN)) {
+    const start = match.index ?? 0;
+    const rawMatch = match[0];
+
+    if (start > lastIndex) {
+      pushText(text.slice(lastIndex, start));
+    }
+
+    const mdLabel = match[1];
+    const mdUrl = match[2];
+    const bareUrl = match[3];
+
+    if (mdLabel && mdUrl) {
+      const safe = safeExternalUrl(mdUrl);
+      if (safe) {
+        segments.push({ type: "link", label: mdLabel.trim(), href: safe });
+      } else {
+        pushText(rawMatch);
+      }
+      lastIndex = start + rawMatch.length;
+    } else if (bareUrl) {
+      // Strip trailing punctuation that usually ends a sentence.
+      let cleaned = bareUrl;
+      let trailing = "";
+      while (cleaned.length > 0 && /[.,!?;:)\]]$/.test(cleaned)) {
+        if (cleaned.endsWith(")") && (cleaned.match(/\(/g)?.length ?? 0) >= (cleaned.match(/\)/g)?.length ?? 0)) {
+          break;
+        }
+        trailing = cleaned.slice(-1) + trailing;
+        cleaned = cleaned.slice(0, -1);
+      }
+
+      const safe = safeExternalUrl(cleaned);
+      if (safe) {
+        segments.push({ type: "link", label: cleaned, href: safe });
+        if (trailing) pushText(trailing);
+      } else {
+        pushText(rawMatch);
+      }
+      lastIndex = start + rawMatch.length;
+    }
+  }
+
+  if (lastIndex < text.length) {
+    pushText(text.slice(lastIndex));
+  }
+
+  return segments;
+}

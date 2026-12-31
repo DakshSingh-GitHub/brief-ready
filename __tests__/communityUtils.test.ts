@@ -8,6 +8,7 @@ import {
   getProfileUrl,
   getSortedParticipants,
   normalizeUsername,
+  parseTextWithLinks,
   safeExternalUrl,
   validateUsername,
 } from "@/lib/communityUtils";
@@ -111,6 +112,30 @@ describe("communityUtils", () => {
       expect(safeExternalUrl("javascript:alert(1)")).toBeNull();
       expect(safeExternalUrl("data:text/html,hi")).toBeNull();
       expect(safeExternalUrl("   ")).toBeNull();
+    });
+  });
+
+  describe("parseTextWithLinks", () => {
+    it("turns markdown links and bare URLs into safe clickable segments", () => {
+      const segments = parseTextWithLinks(
+        "Check [Demo](https://brief-ready.web.app) and https://github.com/org/repo. Also www.example.com!"
+      );
+      expect(segments).toEqual([
+        { type: "text", value: "Check " },
+        { type: "link", label: "Demo", href: "https://brief-ready.web.app/" },
+        { type: "text", value: " and " },
+        { type: "link", label: "https://github.com/org/repo", href: "https://github.com/org/repo" },
+        { type: "text", value: ". Also " },
+        { type: "link", label: "www.example.com", href: "https://www.example.com/" },
+        { type: "text", value: "!" },
+      ]);
+    });
+
+    it("does not turn javascript: URLs into links", () => {
+      const segments = parseTextWithLinks("Nope [bad](javascript:alert(1))");
+      expect(segments).toEqual([
+        { type: "text", value: "Nope [bad](javascript:alert(1))" },
+      ]);
     });
   });
 });

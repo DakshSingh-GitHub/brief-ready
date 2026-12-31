@@ -23,7 +23,7 @@ import {
   subscribePostReaction,
   togglePostReaction,
 } from "@/lib/communityStore";
-import { formatRelativeTime, getProfileUrl } from "@/lib/communityUtils";
+import { formatRelativeTime, getProfileUrl, parseTextWithLinks } from "@/lib/communityUtils";
 import {
   POST_CATEGORY_OPTIONS,
   REACTION_OPTIONS,
@@ -338,7 +338,22 @@ export function PostCard({ post }: { post: CommunityPost }) {
         className="mt-2.5 whitespace-pre-wrap break-words text-[14.5px] leading-relaxed"
         style={{ color: "var(--text-primary)" }}
       >
-        {post.content}
+        {parseTextWithLinks(post.content).map((seg, idx) =>
+          seg.type === "link" ? (
+            <a
+              key={`${post.id}-link-${idx}`}
+              href={seg.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-1 underline-offset-2 transition-opacity hover:opacity-75"
+              style={{ color: "var(--accent)" }}
+            >
+              {seg.label}
+            </a>
+          ) : (
+            <React.Fragment key={`${post.id}-text-${idx}`}>{seg.value}</React.Fragment>
+          )
+        )}
       </p>
 
       {actionError && (

@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { Save, Send } from "lucide-react";
+import { Link2, Plus, Save, Send, X } from "lucide-react";
 import { useCommunity } from "@/components/community/CommunityProvider";
 import { UserAvatar } from "@/components/community/UserAvatar";
 import { createPost, updatePost } from "@/lib/communityStore";
+import { safeExternalUrl } from "@/lib/communityUtils";
 import {
   POST_CATEGORY_OPTIONS,
   type CommunityPost,
@@ -29,6 +30,41 @@ export function PostComposer({
   const [category, setCategory] = useState<PostCategory>(initialPost?.category ?? "general");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkLabel, setLinkLabel] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  function handleInsertLink() {
+    const safe = safeExternalUrl(linkUrl);
+    if (!safe) {
+      setLinkError("Enter a valid http:// or https:// URL.");
+      return;
+    }
+    const cleanLabel = linkLabel.trim().replace(/[\[\]]/g, "");
+    const snippet = cleanLabel ? `[${cleanLabel}](${safe})` : safe;
+
+    const el = textareaRef.current;
+    if (el && typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const before = content.slice(0, start);
+      const after = content.slice(end);
+      const padBefore = before.length > 0 && !/\s$/.test(before) ? " " : "";
+      const padAfter = after.length > 0 && !/^\s/.test(after) ? " " : "";
+      const next = `${before}${padBefore}${snippet}${padAfter}${after}`.slice(0, 4000);
+      setContent(next);
+    } else {
+      const sep = content.length > 0 && !/\s$/.test(content) ? " " : "";
+      setContent(`${content}${sep}${snippet}`.slice(0, 4000));
+    }
+
+    setLinkUrl("");
+    setLinkLabel("");
+    setLinkError(null);
+    setLinkOpen(false);
+  }
 
   if (!actor) {
     return (
@@ -138,11 +174,12 @@ export function PostComposer({
       />
 
       <textarea
+        ref={textareaRef}
         value={content}
         onChange={(e) => setContent(e.target.value)}
         rows={6}
         maxLength={4000}
-        placeholder="Share a brief review takeaway, ask a scoping question, or start a discussion..."
+        placeholder="Share a brief review takeaway, ask a scoping question, or start a discussion... (paste a URL or use Add link)"
         aria-label="Post content"
         className="w-full resize-y rounded-[10px] border p-3 text-[14px] leading-relaxed"
         style={{
@@ -151,6 +188,104 @@ export function PostComposer({
           color: "var(--text-primary)",
         }}
       />
+
+      {linkOpen ? (
+        <div
+          className="flex flex-col gap-2.5 rounded-[10px] border p-3 sm:flex-row sm:items-end"
+          style={{
+            backgroundColor: "var(--bg-raised)",
+            borderColor: "var(--border-hairline)",
+          }}
+        >
+          <div className="flex-1">
+            <label
+              htmlFor="post-link-url"
+              className="mb-1 block text-[12px] font-medium"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Link URL
+            </label>
+            <input
+              id="post-link-url"
+              type="text"
+              value={linkUrl}
+              onChange={(e) => {
+                setLinkUrl(e.target.value);
+                setLinkError(null);
+              }}
+              placeholder="https://example.com"
+              className="h-9 w-full rounded-[8px] border px-3 font-mono text-[13px]"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-hairline)",
+                color: "var(--text-primary)",
+              }}
+            />
+          </div>
+          <div className="flex-1">
+            <label
+              htmlFor="post-link-label"
+              className="mb-1 block text-[12px] font-medium"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Label <span style={{ color: "var(--text-muted)" }}>(optional)</span>
+            </label>
+            <input
+              id="post-link-label"
+              type="text"
+              value={linkLabel}
+              onChange={(e) => setLinkLabel(e.target.value)}
+              maxLength={80}
+              placeholder="Live demo or repo"
+              className="h-9 w-full rounded-[8px] border px-3 text-[13px]"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-hairline)",
+                color: "var(--text-primary)",
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleInsertLink}
+              className="btn-primary inline-flex h-9 items-center gap-1 px-3 text-[12.5px] font-medium"
+            >
+              <Plus size={14} strokeWidth={1.6} />
+              <span>Insert</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLinkOpen(false);
+                setLinkError(null);
+              }}
+              className="btn-ghost flex h-9 w-9 items-center justify-center"
+              aria-label="Close link drawer"
+            >
+              <X size={15} strokeWidth={1.6} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setLinkOpen(true)}
+            className="btn-ghost inline-flex h-8 items-center gap-1.5 px-2.5 text-[12.5px] font-medium"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <Link2 size={14} strokeWidth={1.6} style={{ color: "var(--accent)" }} />
+            <span>Add clickable link</span>
+          </button>
+        </div>
+      )}
+
+      {linkError && (
+        <p className="text-[12.5px]" style={{ color: "var(--contradiction-fg)" }}>
+          {linkError}
+        </p>
+      )}
 
       {error && (
         <div
