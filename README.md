@@ -102,12 +102,15 @@ See full engineering rationale and trade-offs in [docs/ARCHITECTURE.md](docs/ARC
 
 ---
 
-## Team Member Contributions — Team NULL
+## Team NULL
 
-| Member | Role | Primary Responsibilities |
-| :--- | :--- | :--- |
-| **Daksh Singh** | Team Lead, Developer | System architecture, FastAPI backend pipeline (guardrails, 3-tier verifier, assembler, extractor, reconciler), Next.js multi-route frontend, IndexedDB/Auth/settings integration, testing, Docker & Firebase deployment configuration. |
-| **Ananyanandinii KT** | Research & Development | Problem validation & industry evidence synthesis, vague-term taxonomy & archetype decision rubric research, usability test protocol design, and manual classification documentation review. |
+- **Institution:** Newton School of Technology, Rishihood University, Sonipat
+- **Project:** BriefReady — Zero-Onboarding Epistemic Client Brief Reviewer & Clarification Engine
+
+| Member | Role | GitHub | Primary Responsibilities |
+| :--- | :--- | :--- | :--- |
+| **Daksh Singh** | Team Lead, Developer | [`DakshSingh-GitHub`](https://github.com/DakshSingh-GitHub) | System architecture, FastAPI backend pipeline (guardrails, 3-tier verifier, assembler, extractor, reconciler), Next.js multi-route frontend, IndexedDB/Auth/settings integration, testing, Docker & Firebase deployment configuration. |
+| **Ananyanandinii KT** | Research and Development | [`Ananyanandinii`](https://github.com/Ananyanandinii) | Problem validation & industry evidence synthesis, vague-term taxonomy & archetype decision rubric research, usability test protocol design, and manual classification documentation review. |
 
 ---
 
