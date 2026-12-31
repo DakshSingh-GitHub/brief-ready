@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/authContext";
 
 export default function ManageAccountPage() {
   const router = useRouter();
-  const { user, profile, loading, deactivateAccount, deleteAccount } = useAuth();
+  const { user, profile, loading, isDemo, deactivateAccount, deleteAccount } = useAuth();
 
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
@@ -28,6 +28,7 @@ export default function ManageAccountPage() {
   );
 
   async function handleDeactivate() {
+    if (isDemo) return;
     setDeactivateError(null);
     setDeactivating(true);
     try {
@@ -43,6 +44,7 @@ export default function ManageAccountPage() {
 
   async function handleDelete(e: React.FormEvent) {
     e.preventDefault();
+    if (isDemo) return;
     if (confirmText.trim().toUpperCase() !== "DELETE") {
       setDeleteError('Type "DELETE" exactly to confirm permanent account deletion.');
       return;
@@ -145,6 +147,22 @@ export default function ManageAccountPage() {
             Looking to edit your profile, bio, or projects? Go to /user/{profile.username} →
           </a>
         )}
+        {isDemo && (
+          <div className="mt-4">
+            <span
+              role="status"
+              className="inline-flex items-center gap-2 rounded-[10px] border px-3.5 py-2 text-[13px] font-medium"
+              style={{
+                backgroundColor: "var(--unclear-bg)",
+                borderColor: "var(--unclear-border)",
+                color: "var(--unclear-fg)",
+              }}
+            >
+              <AlertTriangle size={15} strokeWidth={1.6} />
+              <span>Deactivate / Delete not available on demo accounts</span>
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-6">
@@ -192,12 +210,15 @@ export default function ManageAccountPage() {
             <div className="flex justify-end pt-1">
               <button
                 type="button"
+                disabled={isDemo}
+                title={isDemo ? "Deactivate / Delete not available on demo accounts" : undefined}
                 onClick={() => {
+                  if (isDemo) return;
                   setDeactivateOpen(true);
                   setDeleteOpen(false);
                   setDeactivateError(null);
                 }}
-                className="btn-secondary inline-flex h-10 items-center gap-2 px-5 text-[14px] font-medium"
+                className="btn-secondary inline-flex h-10 items-center gap-2 px-5 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <EyeOff size={15} strokeWidth={1.6} />
                 <span>Deactivate account</span>
@@ -270,14 +291,17 @@ export default function ManageAccountPage() {
             <div className="flex justify-end pt-1">
               <button
                 type="button"
+                disabled={isDemo}
+                title={isDemo ? "Deactivate / Delete not available on demo accounts" : undefined}
                 onClick={() => {
+                  if (isDemo) return;
                   setDeleteOpen(true);
                   setDeactivateOpen(false);
                   setDeleteError(null);
                   setConfirmText("");
                   setPassword("");
                 }}
-                className="inline-flex h-10 items-center gap-2 rounded-[10px] border px-5 text-[14px] font-medium transition-opacity hover:opacity-90"
+                className="inline-flex h-10 items-center gap-2 rounded-[10px] border px-5 text-[14px] font-medium transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:opacity-50"
                 style={{
                   backgroundColor: "var(--contradiction-bg)",
                   borderColor: "var(--contradiction-border)",

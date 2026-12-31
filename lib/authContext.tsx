@@ -30,6 +30,13 @@ import {
   updateCommunityProfile,
 } from "@/lib/communityStore";
 import { deriveBaseUsername } from "@/lib/communityUtils";
+import {
+  getDemoUser,
+  getDemoUserProfile,
+  isDemoMode,
+  setDemoMode,
+  updateDemoProfile,
+} from "@/lib/demoStore";
 import { loadUserProfile, saveUserProfile as persistUserProfile } from "@/lib/profileStore";
 import type { UserProfile } from "@/lib/types";
 
@@ -38,6 +45,8 @@ interface AuthContextValue {
   profile: UserProfile | null;
   loading: boolean;
   configured: boolean;
+  isDemo: boolean;
+  enterDemoMode: () => void;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
@@ -53,18 +62,28 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
+  const [isDemo, setIsDemo] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     const auth = getFirebaseAuth();
     if (!auth) {
-      queueMicrotask(() => setLoading(false));
+      queueMicrotask(() => {
+        if (isDemoMode()) {
+          setIsDemo(true);
+          setUser(getDemoUser());
+          setProfile(getDemoUserProfile());
+        }
+        setLoading(false);
+      });
       return;
     }
     let cancelled = false;
     const unsub = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
       if (nextUser) {
+        setDemoMode(false);
+        setIsDemo(false);
+        setUser(nextUser);
         const local = loadUserProfile(
           nextUser.uid,
           nextUser.displayName ?? "",
@@ -102,7 +121,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .catch(() => {
             // Keep local profile fallback (e.g. offline or Firestore rules not yet deployed).
           });
+      } else if (isDemoMode()) {
+        setIsDemo(true);
+        setUser(getDemoUser());
+        setProfile(getDemoUserProfile());
+        setLoading(false);
       } else {
+        setIsDemo(false);
+        setUser(null);
         setProfile(null);
         setLoading(false);
       }
@@ -111,6 +137,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       unsub();
     };
+  }, []);
+
+  const enterDemoMode = useCallback(() => {
+    setDemoMode(true);
+    setIsDemo(true);
+    setUser(getDemoUser());
+    setProfile(getDemoUserProfile());
+    setLoading(false);
   }, []);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
@@ -147,6 +181,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const saveUserProfile = useCallback(
     async (next: Omit<UserProfile, "uid" | "email" | "updated_at">) => {
       if (!user) throw new Error("Sign in to edit your account profile.");
+      if (isDemo) {
+        const trimmedName = next.display_name.trim();
+        const remote = await updateDemoProfile({
+          uid: user.uid,
+          email: user.email ?? "",
+          displayName: trimmedName,
+          bio: next.bio,
+          roleCraft: next.role_craft,
+        });
+        const saved = persistUserProfile({
+          uid: user.uid,
+          username: remote.username,
+          email: user.email ?? "",
+          photoURL: profile?.photoURL || user.photoURL || undefined,
+          display_name: trimmedName,
+          bio: next.bio,
+          role_craft: next.role_craft,
+          default_signature: next.default_signature,
+          updated_at: remote.updatedAt,
+        });
+        setProfile(saved);
+        setUser(getDemoUser());
+        return saved;
+      }
       const auth = getFirebaseAuth();
       const trimmedName = next.display_name.trim();
       // Usernames are permanent after initial provisioning.
@@ -187,18 +245,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(saved);
       return saved;
     },
-    [user, profile?.username, profile?.photoURL]
+    [user, isDemo, profile?.username, profile?.photoURL]
   );
 
   const deactivateAccount = useCallback(async () => {
+    if (isDemo) {
+      throw new Error("Deactivate / Delete not available on demo accounts");
+    }
     const auth = getFirebaseAuth();
     if (!auth || !auth.currentUser) throw new Error("Not signed in.");
     await deactivateCommunityAccount(auth.currentUser.uid);
     await signOut(auth);
-  }, []);
+  }, [isDemo]);
 
   const deleteAccount = useCallback(
     async (password?: string) => {
+      if (isDemo) {
+        throw new Error("Deactivate / Delete not available on demo accounts");
+      }
       const auth = getFirebaseAuth();
       const currentUser = auth?.currentUser;
       if (!auth || !currentUser) throw new Error("Not signed in.");
@@ -230,14 +294,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setProfile(null);
     },
-    [profile?.username]
+    [isDemo, profile?.username]
   );
 
   const logout = useCallback(async () => {
+    if (isDemo || isDemoMode()) {
+      setDemoMode(false);
+      setIsDemo(false);
+      setUser(null);
+      setProfile(null);
+      return;
+    }
     const auth = getFirebaseAuth();
     if (!auth) return;
     await signOut(auth);
-  }, []);
+  }, [isDemo]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -245,6 +316,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profile,
       loading,
       configured: isFirebaseConfigured,
+      isDemo,
+      enterDemoMode,
       signInWithEmail,
       signUpWithEmail,
       signInWithGoogle,
@@ -258,6 +331,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       profile,
       loading,
+      isDemo,
+      enterDemoMode,
       signInWithEmail,
       signUpWithEmail,
       signInWithGoogle,

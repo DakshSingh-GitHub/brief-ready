@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/authContext";
 export function TopNavbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, profile, loading, logout } = useAuth();
+  const { user, profile, loading, isDemo, enterDemoMode, logout } = useAuth();
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const menuOpen = menuOpenPath === pathname;
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -36,6 +36,13 @@ export function TopNavbar() {
 
   const displayName =
     profile?.display_name || user?.displayName || user?.email?.split("@")[0] || "Account";
+
+  function handleDemoAccount() {
+    enterDemoMode();
+    if (pathname === "/" || pathname === "/login") {
+      router.push("/dashboard");
+    }
+  }
 
   async function handleLogout() {
     setMenuOpenPath(null);
@@ -199,6 +206,18 @@ export function TopNavbar() {
                     >
                       {profile?.username ? `@${profile.username}` : user.email}
                     </p>
+                    {isDemo && (
+                      <span
+                        className="mt-1.5 inline-flex items-center rounded-[6px] border px-1.5 py-0.5 font-mono text-[10px] font-medium"
+                        style={{
+                          backgroundColor: "var(--accent-soft)",
+                          borderColor: "var(--border-hairline)",
+                          color: "var(--accent)",
+                        }}
+                      >
+                        Demo account
+                      </span>
+                    )}
                   </div>
 
                   {profile?.username && (
@@ -286,6 +305,13 @@ export function TopNavbar() {
               >
                 Login
               </Link>
+              <button
+                type="button"
+                onClick={handleDemoAccount}
+                className="btn-primary inline-flex h-9 items-center rounded-[10px] px-4 text-[14px] font-medium"
+              >
+                Demo Account
+              </button>
             </div>
           )}
         </div>

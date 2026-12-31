@@ -19,6 +19,35 @@ import {
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
+import {
+  createDemoPost,
+  createDemoReply,
+  deleteDemoPost,
+  deleteDemoReply,
+  demoFollowUser,
+  demoUnfollowUser,
+  ensureDemoConversation,
+  fetchAllDemoProfilesOnce,
+  getDemoPostById,
+  getDemoProfileByUsername,
+  isDemoMode,
+  markDemoConversationRead,
+  sendDemoDirectMessage,
+  subscribeDemoConversations,
+  subscribeDemoFollowers,
+  subscribeDemoFollowing,
+  subscribeDemoMessages,
+  subscribeDemoPostReaction,
+  subscribeDemoPostReplies,
+  subscribeDemoPosts,
+  subscribeDemoProfiles,
+  subscribeDemoReplyLike,
+  toggleDemoPostReaction,
+  toggleDemoReplyLike,
+  updateDemoPortfolio,
+  updateDemoPost,
+  updateDemoProfile,
+} from "@/lib/demoStore";
 import { getFirebaseDb } from "@/lib/firebase";
 import {
   buildUsernameCandidates,
@@ -508,6 +537,7 @@ export async function updateCommunityProfile(params: {
   organization?: string;
   location?: string;
 }): Promise<CommunityProfile> {
+  if (isDemoMode()) return updateDemoProfile(params);
   const db = requireDb();
   const profileRef = doc(db, "profiles", params.uid);
 
@@ -583,6 +613,7 @@ export async function updateCommunityPortfolio(
     certifications: CertificationItem[];
   }>
 ): Promise<void> {
+  if (isDemoMode()) return updateDemoPortfolio(uid, patch);
   const db = requireDb();
   const payload: Record<string, unknown> = {
     updatedAt: serverTimestamp(),
@@ -624,6 +655,7 @@ export function subscribeCommunityProfiles(
   onData: (profiles: CommunityProfile[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoProfiles(onData);
   const db = getFirebaseDb();
   if (!db) {
     onData([]);
@@ -644,6 +676,7 @@ export function subscribeCommunityProfiles(
 export async function getCommunityProfileByUsername(
   rawUsername: string
 ): Promise<CommunityProfile | null> {
+  if (isDemoMode()) return getDemoProfileByUsername(rawUsername);
   const db = getFirebaseDb();
   if (!db) return null;
   const check = validateUsername(rawUsername);
@@ -663,6 +696,7 @@ export function subscribePosts(
   onData: (posts: CommunityPost[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoPosts(onData);
   const db = getFirebaseDb();
   if (!db) {
     onData([]);
@@ -684,6 +718,7 @@ export async function createPost(params: {
   content: string;
   category: PostCategory;
 }): Promise<string> {
+  if (isDemoMode()) return createDemoPost(params);
   const db = requireDb();
   const content = params.content.trim();
   if (!content) throw new Error("Post content cannot be empty.");
@@ -708,6 +743,7 @@ export async function createPost(params: {
 }
 
 export async function getPostById(postId: string): Promise<CommunityPost | null> {
+  if (isDemoMode()) return getDemoPostById(postId);
   const db = getFirebaseDb();
   if (!db || !postId) return null;
   const snap = await getDoc(doc(db, "posts", postId));
@@ -723,6 +759,7 @@ export async function updatePost(
     category: PostCategory;
   }
 ): Promise<void> {
+  if (isDemoMode()) return updateDemoPost(postId, params);
   const db = requireDb();
   const content = params.content.trim();
   if (!content) throw new Error("Post content cannot be empty.");
@@ -737,6 +774,7 @@ export async function updatePost(
 }
 
 export async function deletePost(postId: string): Promise<void> {
+  if (isDemoMode()) return deleteDemoPost(postId);
   const db = requireDb();
   await deleteDoc(doc(db, "posts", postId));
 }
@@ -746,6 +784,7 @@ export function subscribePostReaction(
   uid: string | undefined,
   onData: (reaction: ReactionType | null) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoPostReaction(postId, uid, onData);
   const db = getFirebaseDb();
   if (!db || !uid) {
     onData(null);
@@ -771,6 +810,7 @@ export async function togglePostReaction(
   actor: AuthActor,
   type: ReactionType
 ): Promise<ReactionType | null> {
+  if (isDemoMode()) return toggleDemoPostReaction(postId, actor, type);
   const db = requireDb();
   const postRef = doc(db, "posts", postId);
   const reactionRef = doc(db, "posts", postId, "reactions", actor.uid);
@@ -825,6 +865,7 @@ export function subscribePostReplies(
   onData: (replies: CommunityReply[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoPostReplies(postId, onData);
   const db = getFirebaseDb();
   if (!db) {
     onData([]);
@@ -850,6 +891,7 @@ export async function createReply(params: {
   content: string;
   parentReply?: CommunityReply | null;
 }): Promise<string> {
+  if (isDemoMode()) return createDemoReply(params);
   const db = requireDb();
   const content = params.content.trim();
   if (!content) throw new Error("Reply cannot be empty.");
@@ -901,6 +943,7 @@ export async function deleteReply(
   replyId: string,
   hasChildren: boolean
 ): Promise<void> {
+  if (isDemoMode()) return deleteDemoReply(postId, replyId, hasChildren);
   const db = requireDb();
   const postRef = doc(db, "posts", postId);
   const replyRef = doc(db, "posts", postId, "replies", replyId);
@@ -940,6 +983,7 @@ export function subscribeReplyLike(
   uid: string | undefined,
   onData: (liked: boolean) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoReplyLike(postId, replyId, uid, onData);
   const db = getFirebaseDb();
   if (!db || !uid) {
     onData(false);
@@ -958,6 +1002,7 @@ export async function toggleReplyLike(
   replyId: string,
   actor: AuthActor
 ): Promise<boolean> {
+  if (isDemoMode()) return toggleDemoReplyLike(postId, replyId, actor);
   const db = requireDb();
   const replyRef = doc(db, "posts", postId, "replies", replyId);
   const likeRef = doc(db, "posts", postId, "replies", replyId, "likes", actor.uid);
@@ -1003,6 +1048,7 @@ export function subscribeFollowing(
   onData: (records: FollowRecord[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoFollowing(uid, onData);
   const db = getFirebaseDb();
   if (!db || !uid) {
     onData([]);
@@ -1025,6 +1071,7 @@ export function subscribeFollowers(
   onData: (records: FollowRecord[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoFollowers(uid, onData);
   const db = getFirebaseDb();
   if (!db || !uid) {
     onData([]);
@@ -1049,6 +1096,7 @@ export async function followUser(
   if (follower.uid === target.uid) {
     throw new Error("You cannot follow yourself.");
   }
+  if (isDemoMode()) return demoFollowUser(follower, target);
   const db = requireDb();
   const id = getFollowId(follower.uid, target.uid);
   await setDoc(doc(db, "follows", id), {
@@ -1061,6 +1109,7 @@ export async function followUser(
 }
 
 export async function unfollowUser(followerUid: string, targetUid: string): Promise<void> {
+  if (isDemoMode()) return demoUnfollowUser(followerUid, targetUid);
   const db = requireDb();
   await deleteDoc(doc(db, "follows", getFollowId(followerUid, targetUid)));
 }
@@ -1072,6 +1121,7 @@ export function subscribeConversations(
   onData: (conversations: ConversationRecord[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoConversations(uid, onData);
   const db = getFirebaseDb();
   if (!db || !uid) {
     onData([]);
@@ -1099,6 +1149,7 @@ export async function ensureConversation(
   if (actor.uid === target.uid) {
     throw new Error("You cannot start a direct message with yourself.");
   }
+  if (isDemoMode()) return ensureDemoConversation(actor, target);
   const db = requireDb();
   const dmId = getConversationId(actor.uid, target.uid);
   const convRef = doc(db, "conversations", dmId);
@@ -1135,6 +1186,7 @@ export function subscribeMessages(
   onData: (messages: DirectMessageRecord[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isDemoMode()) return subscribeDemoMessages(dmId, onData);
   const db = getFirebaseDb();
   if (!db || !dmId) {
     onData([]);
@@ -1159,6 +1211,7 @@ export async function sendDirectMessage(params: {
   target: { uid: string; username: string; displayName: string };
   text: string;
 }): Promise<string> {
+  if (isDemoMode()) return sendDemoDirectMessage(params);
   const db = requireDb();
   const text = params.text.trim();
   if (!text) throw new Error("Message cannot be empty.");
@@ -1195,6 +1248,7 @@ export async function sendDirectMessage(params: {
 }
 
 export async function markConversationRead(dmId: string, uid: string): Promise<void> {
+  if (isDemoMode()) return markDemoConversationRead(dmId, uid);
   const db = getFirebaseDb();
   if (!db || !dmId || !uid) return;
   try {
@@ -1215,6 +1269,7 @@ export function isConversationUnread(conv: ConversationRecord, uid: string): boo
 }
 
 export async function fetchAllProfilesOnce(): Promise<CommunityProfile[]> {
+  if (isDemoMode()) return fetchAllDemoProfilesOnce();
   const db = getFirebaseDb();
   if (!db) return [];
   const snap = await getDocs(query(collection(db, "profiles"), limit(200)));

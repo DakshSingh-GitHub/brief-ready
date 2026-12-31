@@ -11,6 +11,7 @@ const SECTIONS = [
   { id: "reconciling", label: "Reconciling replies" },
   { id: "history-ephemeral", label: "History & Ephemeral Mode" },
   { id: "privacy-faq", label: "Privacy & FAQ" },
+  { id: "demo-account", label: "Demo account limitations" },
 ];
 
 export default function HowToUsePage() {
@@ -63,7 +64,7 @@ export default function HowToUsePage() {
                 1. Quickstart (3-minute workflow)
               </h2>
               <ol className="mt-4 list-decimal space-y-2 pl-5 text-[15px] leading-[1.65]" style={{ color: "var(--text-secondary)" }}>
-                <li>Open <Link href="/dashboard/analyze" className="underline" style={{ color: "var(--accent)" }}>/dashboard/analyze</Link> directly — no login required.</li>
+                <li>Click <strong>Demo Account</strong> in the top navbar (or sign in) to unlock the workspace, then open <Link href="/dashboard/analyze" className="underline" style={{ color: "var(--accent)" }}>/dashboard/analyze</Link>.</li>
                 <li>Paste a raw client email or DM (up to 15,000 characters), or select one of the three curated sample inquiries.</li>
                 <li>Review any PII warning banner and click <strong>Mask PII</strong> if emails, phones, or API keys are present.</li>
                 <li>Select <strong>Analyze request</strong> (or press <kbd className="rounded-[6px] border px-1.5 py-0.5 font-mono text-[12px]" style={{ borderColor: "var(--border-strong)" }}>⌘↵</kbd>).</li>
@@ -158,6 +159,55 @@ export default function HowToUsePage() {
                     Synthetic model percentages create false precision. BriefReady replaces them with deterministic quote verification and explicit To be confirmed boundaries.
                   </p>
                 </div>
+              </div>
+            </section>
+
+            <section id="demo-account" className="proof-card scroll-mt-24 p-6 sm:p-7">
+              <h2 className="font-display text-[26px] font-normal" style={{ color: "var(--text-primary)" }}>
+                9. Demo Account: what&rsquo;s included &amp; what&rsquo;s not available
+              </h2>
+              <p className="mt-3 text-[15px] leading-[1.65]" style={{ color: "var(--text-secondary)" }}>
+                The <strong>Demo Account</strong> (<code className="font-mono text-[13px]">@demo_judge</code>) lets judges and visitors test the full BriefReady interface without creating an account. To keep real user data safe and avoid writing test entries to production, the demo runs in an isolated local browser sandbox.
+              </p>
+
+              <div className="mt-4 space-y-3 text-[15px] leading-[1.65]" style={{ color: "var(--text-secondary)" }}>
+                <p className="font-medium" style={{ color: "var(--text-primary)" }}>
+                  Available in the demo account
+                </p>
+                <ul className="list-disc space-y-1.5 pl-5">
+                  <li>Full access to the <strong>Dashboard</strong>, brief analyzer, reply reconciliation, and local IndexedDB history.</li>
+                  <li>Interactive <strong>Community</strong> sandbox (pre-seeded posts, nested replies, reactions, following, and direct messages).</li>
+                  <li>Editable demo profile showcase (display name, bio, role, social links, projects, experience, education, and certifications) persisted in your browser&rsquo;s <code className="font-mono text-[13px]">localStorage</code>.</li>
+                </ul>
+              </div>
+
+              <div
+                className="mt-5 rounded-[12px] border p-4 sm:p-5"
+                style={{
+                  backgroundColor: "var(--unclear-bg)",
+                  borderColor: "var(--unclear-border)",
+                }}
+              >
+                <p className="text-[15px] font-medium" style={{ color: "var(--unclear-fg)" }}>
+                  Not available in the demo account
+                </p>
+                <ul className="mt-2.5 list-disc space-y-2 pl-5 text-[14.5px] leading-[1.6]" style={{ color: "var(--text-secondary)" }}>
+                  <li>
+                    <strong>Live database access (Cloud Firestore):</strong> Demo sessions do not authenticate with Firebase or read/write the production Firestore database. All community posts, replies, reactions, follows, messages, and profile edits stay strictly in your browser&rsquo;s <code className="font-mono text-[12.5px]">localStorage</code> and are not visible to real users.
+                  </li>
+                  <li>
+                    <strong>Account deactivation &amp; deletion:</strong> Controls on <Link href="/manage-account" className="underline" style={{ color: "var(--accent)" }}>/manage-account</Link> are disabled with the notice <em>&ldquo;Deactivate / Delete not available on demo accounts&rdquo;</em>.
+                  </li>
+                  <li>
+                    <strong>Real authentication &amp; account sync:</strong> Google Sign-In, email/password authentication, password verification, cross-device profile syncing, and importing a real Google/Gmail avatar are unavailable.
+                  </li>
+                  <li>
+                    <strong>Real member directory &amp; live messaging:</strong> You cannot discover, follow, or send direct messages to real registered BriefReady members — only the pre-seeded demo profiles inside the sandbox.
+                  </li>
+                  <li>
+                    <strong>Persistent cloud identity:</strong> Demo changes are tied only to the current browser and device; clearing browser site data resets the demo sandbox to its initial seed state.
+                  </li>
+                </ul>
               </div>
             </section>
           </div>
