@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Award,
@@ -17,6 +17,7 @@ import {
   Trash2,
   UserCheck,
   UserPlus,
+  X,
 } from "lucide-react";
 import {
   CertificationModal,
@@ -26,6 +27,7 @@ import {
   ProjectModal,
   SocialLinkModal,
 } from "@/components/profile/ProfileEditorModal";
+import { MemberRowCard } from "@/components/community/MemberRowCard";
 import { UserAvatar } from "@/components/community/UserAvatar";
 import { updateCommunityPortfolio } from "@/lib/communityStore";
 import { safeExternalUrl } from "@/lib/communityUtils";
@@ -150,12 +152,27 @@ function SectionHeader({
   );
 }
 
+export interface FollowListMember {
+  uid: string;
+  username: string;
+  displayName: string;
+  photoURL?: string;
+  roleCraft?: string;
+  bio?: string;
+}
+
 export function ProfileShowcaseView({
   profile,
   isOwner,
   isFollowing,
   followersCount,
   followingCount,
+  followersList = [],
+  followingList = [],
+  actorUid,
+  followingSet,
+  followerSet,
+  onToggleMemberFollow,
   onToggleFollow,
   onRefresh,
 }: {
@@ -164,11 +181,27 @@ export function ProfileShowcaseView({
   isFollowing: boolean;
   followersCount: number;
   followingCount: number;
+  followersList?: FollowListMember[];
+  followingList?: FollowListMember[];
+  actorUid?: string;
+  followingSet?: Set<string>;
+  followerSet?: Set<string>;
+  onToggleMemberFollow?: (target: { uid: string; username: string }) => Promise<void>;
   onToggleFollow: () => Promise<void>;
   onRefresh?: () => void;
 }) {
   const [followBusy, setFollowBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [connectionsModal, setConnectionsModal] = useState<"followers" | "following" | null>(null);
+
+  useEffect(() => {
+    if (!connectionsModal) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setConnectionsModal(null);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [connectionsModal]);
 
   const [editBasicsOpen, setEditBasicsOpen] = useState(false);
   const [socialModal, setSocialModal] = useState<{ open: boolean; item: SocialLinkItem | null }>({
@@ -335,18 +368,26 @@ export function ProfileShowcaseView({
                 className="mt-1.5 flex items-center gap-3 text-[13px] font-medium tabular-nums"
                 style={{ color: "var(--text-primary)" }}
               >
-                <span>
+                <button
+                  type="button"
+                  onClick={() => setConnectionsModal("followers")}
+                  className="cursor-pointer transition-opacity hover:underline hover:opacity-85"
+                >
                   {followersCount}{" "}
                   <span className="font-normal" style={{ color: "var(--text-secondary)" }}>
                     {followersCount === 1 ? "Follower" : "Followers"}
                   </span>
-                </span>
-                <span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConnectionsModal("following")}
+                  className="cursor-pointer transition-opacity hover:underline hover:opacity-85"
+                >
                   {followingCount}{" "}
                   <span className="font-normal" style={{ color: "var(--text-secondary)" }}>
                     Following
                   </span>
-                </span>
+                </button>
               </div>
             </div>
           </div>
@@ -982,6 +1023,102 @@ export function ProfileShowcaseView({
           </section>
         </div>
       </div>
+
+      {/* Followers / Following modal */}
+      {connectionsModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label={connectionsModal === "followers" ? "Followers" : "Following"}
+          onClick={() => setConnectionsModal(null)}
+        >
+          <div
+            className="proof-panel flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden"
+            style={{ backgroundColor: "var(--bg-card)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="flex items-center justify-between border-b px-5 py-3.5"
+              style={{ borderColor: "var(--border-hairline)" }}
+            >
+              <div className="flex items-center gap-1" role="tablist" aria-label="Connections">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={connectionsModal === "followers"}
+                  onClick={() => setConnectionsModal("followers")}
+                  className="rounded-[8px] px-3 py-1.5 text-[14px] font-medium transition-colors"
+                  style={{
+                    backgroundColor:
+                      connectionsModal === "followers" ? "var(--bg-raised)" : "transparent",
+                    color:
+                      connectionsModal === "followers"
+                        ? "var(--text-primary)"
+                        : "var(--text-secondary)",
+                  }}
+                >
+                  Followers ({followersCount})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={connectionsModal === "following"}
+                  onClick={() => setConnectionsModal("following")}
+                  className="rounded-[8px] px-3 py-1.5 text-[14px] font-medium transition-colors"
+                  style={{
+                    backgroundColor:
+                      connectionsModal === "following" ? "var(--bg-raised)" : "transparent",
+                    color:
+                      connectionsModal === "following"
+                        ? "var(--text-primary)"
+                        : "var(--text-secondary)",
+                  }}
+                >
+                  Following ({followingCount})
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConnectionsModal(null)}
+                aria-label="Close modal"
+                className="btn-ghost flex h-8 w-8 items-center justify-center"
+              >
+                <X size={16} strokeWidth={1.6} />
+              </button>
+            </div>
+
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
+              {(connectionsModal === "followers" ? followersList : followingList).length === 0 ? (
+                <p
+                  className="py-10 text-center text-[14px]"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {connectionsModal === "followers"
+                    ? "No followers yet."
+                    : "Not following anyone yet."}
+                </p>
+              ) : (
+                (connectionsModal === "followers" ? followersList : followingList).map((member) => (
+                  <MemberRowCard
+                    key={member.uid}
+                    uid={member.uid}
+                    username={member.username}
+                    displayName={member.displayName}
+                    photoURL={member.photoURL}
+                    roleCraft={member.roleCraft}
+                    bio={member.bio}
+                    isSelf={Boolean(actorUid && actorUid === member.uid)}
+                    isFollowing={Boolean(followingSet?.has(member.uid))}
+                    followsYou={Boolean(followerSet?.has(member.uid))}
+                    onToggleFollow={onToggleMemberFollow ?? (async () => {})}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       {editBasicsOpen && (

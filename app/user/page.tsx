@@ -32,8 +32,17 @@ function extractRequestedUsername(): string | null {
 }
 
 function UserProfileContent() {
-  const { actor, profiles, followingSet, deactivatedUids, loadingProfiles, dbError, toggleFollow } =
-    useCommunity();
+  const {
+    actor,
+    profiles,
+    profileByUid,
+    followingSet,
+    followerSet,
+    deactivatedUids,
+    loadingProfiles,
+    dbError,
+    toggleFollow,
+  } = useCommunity();
   const [requestedUsername] = useState<string | null>(() => extractRequestedUsername());
   const [targetFollowers, setTargetFollowers] = useState<FollowRecord[]>([]);
   const [targetFollowing, setTargetFollowing] = useState<FollowRecord[]>([]);
@@ -65,13 +74,39 @@ function UserProfileContent() {
     };
   }, [targetUid]);
 
-  const activeFollowersCount = useMemo(
-    () => targetFollowers.filter((f) => !deactivatedUids.has(f.followerUid)).length,
-    [targetFollowers, deactivatedUids]
+  const activeFollowers = useMemo(
+    () =>
+      targetFollowers
+        .filter((f) => !deactivatedUids.has(f.followerUid))
+        .map((f) => {
+          const p = profileByUid.get(f.followerUid);
+          return {
+            uid: f.followerUid,
+            username: p?.username || f.followerUsername,
+            displayName: p?.displayName || f.followerUsername,
+            photoURL: p?.photoURL,
+            roleCraft: p?.roleCraft,
+            bio: p?.bio,
+          };
+        }),
+    [targetFollowers, deactivatedUids, profileByUid]
   );
-  const activeFollowingCount = useMemo(
-    () => targetFollowing.filter((f) => !deactivatedUids.has(f.targetUid)).length,
-    [targetFollowing, deactivatedUids]
+  const activeFollowing = useMemo(
+    () =>
+      targetFollowing
+        .filter((f) => !deactivatedUids.has(f.targetUid))
+        .map((f) => {
+          const p = profileByUid.get(f.targetUid);
+          return {
+            uid: f.targetUid,
+            username: p?.username || f.targetUsername,
+            displayName: p?.displayName || f.targetUsername,
+            photoURL: p?.photoURL,
+            roleCraft: p?.roleCraft,
+            bio: p?.bio,
+          };
+        }),
+    [targetFollowing, deactivatedUids, profileByUid]
   );
 
   if (loadingProfiles || (requestedUsername === null && !targetProfile)) {
@@ -141,8 +176,14 @@ function UserProfileContent() {
       profile={targetProfile}
       isOwner={isOwner}
       isFollowing={isFollowing}
-      followersCount={activeFollowersCount}
-      followingCount={activeFollowingCount}
+      followersCount={activeFollowers.length}
+      followingCount={activeFollowing.length}
+      followersList={activeFollowers}
+      followingList={activeFollowing}
+      actorUid={actor?.uid}
+      followingSet={followingSet}
+      followerSet={followerSet}
+      onToggleMemberFollow={toggleFollow}
       onToggleFollow={() =>
         toggleFollow({
           uid: targetProfile.uid,
