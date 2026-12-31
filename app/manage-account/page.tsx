@@ -2,220 +2,77 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, UserRound } from "lucide-react";
-import { CustomSelect } from "@/components/CustomSelect";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, EyeOff, Loader2, Trash2, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/authContext";
-import type { UserProfile } from "@/lib/types";
 
-const ROLE_OPTIONS = [
-  "Independent Freelancer",
-  "Freelance Web Developer",
-  "UI/UX Designer",
-  "Small Agency Delivery Lead",
-  "Startup Founder",
-  "Product Consultant",
-];
+export default function ManageAccountPage() {
+  const router = useRouter();
+  const { user, profile, loading, deactivateAccount, deleteAccount } = useAuth();
 
-function ProfileForm({
-  email,
-  initialProfile,
-  onSave,
-}: {
-  email: string;
-  initialProfile: UserProfile | null;
-  onSave: (next: Omit<UserProfile, "uid" | "email" | "updated_at">) => Promise<UserProfile>;
-}) {
-  const [displayName, setDisplayName] = useState(initialProfile?.display_name ?? "");
-  const [bio, setBio] = useState(initialProfile?.bio ?? "");
-  const [roleCraft, setRoleCraft] = useState(
-    initialProfile?.role_craft || "Independent Freelancer"
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deactivating, setDeactivating] = useState(false);
+  const [deactivateError, setDeactivateError] = useState<string | null>(null);
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [password, setPassword] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const hasPasswordProvider = Boolean(
+    user?.providerData.some((p) => p.providerId === "password")
   );
-  const [signature, setSignature] = useState(initialProfile?.default_signature ?? "");
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const isGoogleProvider = Boolean(
+    user?.providerData.some((p) => p.providerId === "google.com")
+  );
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSaving(true);
-    setSaved(false);
+  async function handleDeactivate() {
+    setDeactivateError(null);
+    setDeactivating(true);
     try {
-      await onSave({
-        display_name: displayName,
-        bio: bio.slice(0, 280),
-        role_craft: roleCraft,
-        default_signature: signature,
-      });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      await deactivateAccount();
+      router.replace("/login?deactivated=1");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save profile.");
-    } finally {
-      setSaving(false);
+      setDeactivateError(
+        err instanceof Error ? err.message : "Could not deactivate account."
+      );
+      setDeactivating(false);
     }
   }
 
-  return (
-    <form onSubmit={handleSave} className="proof-panel flex flex-col gap-5 p-6 sm:p-8">
-      {error && (
-        <div
-          role="alert"
-          className="rounded-[10px] border px-4 py-3 text-[13px]"
-          style={{
-            backgroundColor: "var(--contradiction-bg)",
-            borderColor: "var(--contradiction-border)",
-            color: "var(--contradiction-fg)",
-          }}
-        >
-          {error}
-        </div>
-      )}
-
-      <div>
-        <label
-          htmlFor="acct-name"
-          className="mb-1.5 block text-[13px] font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Display name
-        </label>
-        <input
-          id="acct-name"
-          type="text"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="Rohan Verma"
-          className="h-10 w-full rounded-[10px] border px-3 text-[14px]"
-          style={{
-            backgroundColor: "var(--bg-canvas)",
-            borderColor: "var(--border-hairline)",
-            color: "var(--text-primary)",
-          }}
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="acct-email"
-          className="mb-1.5 block text-[13px] font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Email address
-        </label>
-        <input
-          id="acct-email"
-          type="email"
-          disabled
-          value={email}
-          className="h-10 w-full rounded-[10px] border px-3 text-[14px] opacity-75"
-          style={{
-            backgroundColor: "var(--bg-raised)",
-            borderColor: "var(--border-hairline)",
-            color: "var(--text-muted)",
-          }}
-        />
-      </div>
-
-      <div>
-        <div className="mb-1.5 flex items-center justify-between">
-          <label
-            htmlFor="acct-bio"
-            className="text-[13px] font-medium"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Bio
-          </label>
-          <span className="font-mono text-[12px] tabular-nums" style={{ color: "var(--text-muted)" }}>
-            {bio.length}/280
-          </span>
-        </div>
-        <textarea
-          id="acct-bio"
-          rows={3}
-          maxLength={280}
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          placeholder="Short description of your practice or studio focus."
-          className="w-full rounded-[10px] border p-3 text-[14px]"
-          style={{
-            backgroundColor: "var(--bg-canvas)",
-            borderColor: "var(--border-hairline)",
-            color: "var(--text-primary)",
-          }}
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="acct-role"
-          className="mb-1.5 block text-[13px] font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Primary role / craft
-        </label>
-        <CustomSelect
-          id="acct-role"
-          value={roleCraft}
-          options={ROLE_OPTIONS.map((role) => ({ value: role, label: role }))}
-          onChange={setRoleCraft}
-          fullWidth
-          size="md"
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="acct-sig"
-          className="mb-1.5 block text-[13px] font-medium"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          Default copy sign-off / sender signature
-        </label>
-        <textarea
-          id="acct-sig"
-          rows={3}
-          value={signature}
-          onChange={(e) => setSignature(e.target.value)}
-          placeholder={"Best regards,\nRohan Verma"}
-          className="w-full rounded-[10px] border p-3 text-[14px]"
-          style={{
-            backgroundColor: "var(--bg-canvas)",
-            borderColor: "var(--border-hairline)",
-            color: "var(--text-primary)",
-          }}
-        />
-        <p className="mt-1.5 text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Automatically appended when you click Copy for Email or Copy for WhatsApp on /dashboard/analyze.
-        </p>
-      </div>
-
-      <div className="flex items-center justify-between pt-2">
-        <div>
-          {saved && (
-            <span
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium"
-              style={{ color: "var(--confirmed-fg)" }}
-            >
-              <Check size={15} strokeWidth={1.5} />
-              Saved
-            </span>
-          )}
-        </div>
-        <button
-          type="submit"
-          disabled={saving}
-          className="btn-primary h-10 px-5 text-[14px] font-medium"
-        >
-          {saving ? "Saving..." : "Save changes"}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-export default function ManageAccountPage() {
-  const { user, profile, loading, saveUserProfile } = useAuth();
+  async function handleDelete(e: React.FormEvent) {
+    e.preventDefault();
+    if (confirmText.trim().toUpperCase() !== "DELETE") {
+      setDeleteError('Type "DELETE" exactly to confirm permanent account deletion.');
+      return;
+    }
+    if (hasPasswordProvider && !password) {
+      setDeleteError("Enter your password to verify your identity.");
+      return;
+    }
+    setDeleteError(null);
+    setDeleting(true);
+    try {
+      await deleteAccount(hasPasswordProvider ? password : undefined);
+      router.replace("/login?deleted=1");
+    } catch (err) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        setDeleteError("Incorrect password. Please try again.");
+      } else if (code === "auth/popup-closed-by-user") {
+        setDeleteError("Google verification window was closed before confirming.");
+      } else {
+        setDeleteError(
+          err instanceof Error ? err.message : "Could not delete account."
+        );
+      }
+      setDeleting(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -242,7 +99,7 @@ export default function ManageAccountPage() {
             Sign in to manage your account
           </h1>
           <p className="mt-2 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            Sign in with Firebase Auth to access your dashboard and customize your display name, role, and default client copy signature.
+            Sign in to deactivate or permanently delete your BriefReady account.
           </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <Link
@@ -273,16 +130,278 @@ export default function ManageAccountPage() {
           Manage Account
         </h1>
         <p className="mt-2 text-[15px]" style={{ color: "var(--text-secondary)" }}>
-          Update your profile details and sender signature used automatically in copied Email and WhatsApp replies.
+          Signed in as{" "}
+          <span className="font-mono text-[13.5px]" style={{ color: "var(--text-primary)" }}>
+            {profile?.username ? `@${profile.username}` : user.email}
+          </span>
+          . Deactivate your account temporarily or permanently delete all of your records.
         </p>
+        {profile?.username && (
+          <a
+            href={`/user/${encodeURIComponent(profile.username)}`}
+            className="mt-2 inline-block text-[13px] font-medium hover:underline"
+            style={{ color: "var(--accent)" }}
+          >
+            Looking to edit your profile, bio, or projects? Go to /user/{profile.username} →
+          </a>
+        )}
       </div>
 
-      <ProfileForm
-        key={`${user.uid}-${profile?.updated_at ?? "init"}`}
-        email={user.email ?? ""}
-        initialProfile={profile}
-        onSave={saveUserProfile}
-      />
+      <div className="flex flex-col gap-6">
+        {/* Deactivate Account */}
+        <section className="proof-panel flex flex-col gap-4 p-6 sm:p-7">
+          <div className="flex items-start gap-3.5">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border"
+              style={{
+                backgroundColor: "var(--unclear-bg)",
+                borderColor: "var(--unclear-border)",
+                color: "var(--unclear-fg)",
+              }}
+            >
+              <EyeOff size={18} strokeWidth={1.6} />
+            </span>
+            <div className="min-w-0">
+              <h2
+                className="font-display text-[24px] leading-snug font-normal"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Deactivate account
+              </h2>
+              <p className="mt-1 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                Temporarily hide your account from everyone. Your profile, posts, replies, follows, and direct messages will no longer be visible anywhere in BriefReady, while your records stay saved. Log back in anytime to automatically reactivate your account.
+              </p>
+            </div>
+          </div>
+
+          {deactivateError && (
+            <div
+              role="alert"
+              className="rounded-[10px] border px-4 py-3 text-[13px]"
+              style={{
+                backgroundColor: "var(--contradiction-bg)",
+                borderColor: "var(--contradiction-border)",
+                color: "var(--contradiction-fg)",
+              }}
+            >
+              {deactivateError}
+            </div>
+          )}
+
+          {!deactivateOpen ? (
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setDeactivateOpen(true);
+                  setDeleteOpen(false);
+                  setDeactivateError(null);
+                }}
+                className="btn-secondary inline-flex h-10 items-center gap-2 px-5 text-[14px] font-medium"
+              >
+                <EyeOff size={15} strokeWidth={1.6} />
+                <span>Deactivate account</span>
+              </button>
+            </div>
+          ) : (
+            <div
+              className="rounded-[12px] border p-4"
+              style={{
+                backgroundColor: "var(--unclear-bg)",
+                borderColor: "var(--unclear-border)",
+              }}
+            >
+              <p className="text-[13.5px] font-medium" style={{ color: "var(--unclear-fg)" }}>
+                You will be signed out immediately and hidden across the entire community. Signing back in will restore everything.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={deactivating}
+                  onClick={() => setDeactivateOpen(false)}
+                  className="btn-secondary h-9 px-4 text-[13px] font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deactivating}
+                  onClick={handleDeactivate}
+                  className="btn-primary inline-flex h-9 items-center gap-2 px-4 text-[13px] font-medium"
+                >
+                  {deactivating && <Loader2 size={14} strokeWidth={1.6} className="animate-spin" />}
+                  <span>{deactivating ? "Deactivating..." : "Confirm deactivate"}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Delete Account */}
+        <section
+          className="proof-panel flex flex-col gap-4 border p-6 sm:p-7"
+          style={{ borderColor: "var(--contradiction-border)" }}
+        >
+          <div className="flex items-start gap-3.5">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border"
+              style={{
+                backgroundColor: "var(--contradiction-bg)",
+                borderColor: "var(--contradiction-border)",
+                color: "var(--contradiction-fg)",
+              }}
+            >
+              <Trash2 size={18} strokeWidth={1.6} />
+            </span>
+            <div className="min-w-0">
+              <h2
+                className="font-display text-[24px] leading-snug font-normal"
+                style={{ color: "var(--contradiction-fg)" }}
+              >
+                Delete account
+              </h2>
+              <p className="mt-1 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                Permanently erase your account record, profile, portfolio entries, reserved username, posts, follow relationships, direct message threads, and login credentials. This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          {!deleteOpen ? (
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteOpen(true);
+                  setDeactivateOpen(false);
+                  setDeleteError(null);
+                  setConfirmText("");
+                  setPassword("");
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-[10px] border px-5 text-[14px] font-medium transition-opacity hover:opacity-90"
+                style={{
+                  backgroundColor: "var(--contradiction-bg)",
+                  borderColor: "var(--contradiction-border)",
+                  color: "var(--contradiction-fg)",
+                }}
+              >
+                <Trash2 size={15} strokeWidth={1.6} />
+                <span>Delete account</span>
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleDelete}
+              className="flex flex-col gap-4 rounded-[12px] border p-4"
+              style={{
+                backgroundColor: "var(--contradiction-bg)",
+                borderColor: "var(--contradiction-border)",
+              }}
+            >
+              <div
+                className="flex items-start gap-2 text-[13.5px] font-medium"
+                style={{ color: "var(--contradiction-fg)" }}
+              >
+                <AlertTriangle size={16} strokeWidth={1.6} className="mt-0.5 shrink-0" />
+                <span>
+                  This permanently deletes all records for{" "}
+                  <span className="font-mono">{user.email}</span>. There is no recovery.
+                </span>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="delete-confirm"
+                  className="mb-1.5 block text-[13px] font-medium"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Type <span className="font-mono font-semibold">DELETE</span> to confirm
+                </label>
+                <input
+                  id="delete-confirm"
+                  type="text"
+                  autoComplete="off"
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  className="h-10 w-full rounded-[10px] border px-3 font-mono text-[14px]"
+                  style={{
+                    backgroundColor: "var(--bg-card)",
+                    borderColor: "var(--border-hairline)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+              </div>
+
+              {hasPasswordProvider && (
+                <div>
+                  <label
+                    htmlFor="delete-password"
+                    className="mb-1.5 block text-[13px] font-medium"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    Current password
+                  </label>
+                  <input
+                    id="delete-password"
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="h-10 w-full rounded-[10px] border px-3 text-[14px]"
+                    style={{
+                      backgroundColor: "var(--bg-card)",
+                      borderColor: "var(--border-hairline)",
+                      color: "var(--text-primary)",
+                    }}
+                  />
+                </div>
+              )}
+
+              {!hasPasswordProvider && isGoogleProvider && (
+                <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                  You will be prompted to verify with your Google account before deletion completes.
+                </p>
+              )}
+
+              {deleteError && (
+                <p role="alert" className="text-[13px] font-medium" style={{ color: "var(--contradiction-fg)" }}>
+                  {deleteError}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => {
+                    setDeleteOpen(false);
+                    setConfirmText("");
+                    setPassword("");
+                    setDeleteError(null);
+                  }}
+                  className="btn-secondary h-9 px-4 text-[13px] font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={deleting || confirmText.trim().toUpperCase() !== "DELETE"}
+                  className="inline-flex h-9 items-center gap-2 rounded-[10px] border px-4 text-[13px] font-medium disabled:opacity-50"
+                  style={{
+                    backgroundColor: "var(--contradiction-fg)",
+                    borderColor: "var(--contradiction-fg)",
+                    color: "var(--bg-card)",
+                  }}
+                >
+                  {deleting && <Loader2 size={14} strokeWidth={1.6} className="animate-spin" />}
+                  <span>{deleting ? "Deleting account..." : "Permanently delete"}</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

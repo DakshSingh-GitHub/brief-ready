@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCheck, Layers, MessageSquareText } from "lucide-react";
+import { ArrowRight, CheckCheck, Layers, MessageSquareText, UserRound, Users } from "lucide-react";
 import { AnnotatedProofPreview } from "@/components/AnnotatedProofPreview";
 
 const EVIDENCE_METRICS = [
@@ -238,6 +238,89 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* Section 5 — Community & Profile Showcase */}
+      <section className="mt-24 border-t pt-16" style={{ borderColor: "var(--border-hairline)" }}>
+        <div className="max-w-2xl">
+          <h2
+            className="font-display text-[32px] leading-[1.15] font-normal tracking-[-0.015em] sm:text-[38px]"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Built for sharing craft beyond the brief
+          </h2>
+          <p className="mt-4 text-[16px] leading-[1.65]" style={{ color: "var(--text-secondary)" }}>
+            Connect with other builders and showcase verified work in one calm space alongside your audit workspace.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          <article className="proof-card flex flex-col justify-between gap-6 p-6">
+            <div>
+              <div
+                className="mb-4 flex h-9 w-9 items-center justify-center rounded-[10px]"
+                style={{
+                  backgroundColor: "var(--bg-raised)",
+                  color: "var(--accent)",
+                }}
+              >
+                <Users size={18} strokeWidth={1.5} />
+              </div>
+              <h3
+                className="text-[18px] font-medium leading-snug"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Community
+              </h3>
+              <p className="mt-2.5 text-[14px] leading-[1.6]" style={{ color: "var(--text-secondary)" }}>
+                Publish scoping lessons and brief review takeaways from a dedicated editor, edit your own posts, react instantly with Like, Insightful, Helpful, or Agree, join nested reply threads, follow members, and send private direct messages.
+              </p>
+            </div>
+            <div>
+              <Link
+                href="/community/feed"
+                className="inline-flex items-center gap-1.5 text-[14px] font-medium hover:underline"
+                style={{ color: "var(--accent)" }}
+              >
+                <span>Explore Community</span>
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </Link>
+            </div>
+          </article>
+
+          <article className="proof-card flex flex-col justify-between gap-6 p-6">
+            <div>
+              <div
+                className="mb-4 flex h-9 w-9 items-center justify-center rounded-[10px]"
+                style={{
+                  backgroundColor: "var(--bg-raised)",
+                  color: "var(--accent)",
+                }}
+              >
+                <UserRound size={18} strokeWidth={1.5} />
+              </div>
+              <h3
+                className="text-[18px] font-medium leading-snug"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Profile Showcase
+              </h3>
+              <p className="mt-2.5 text-[14px] leading-[1.6]" style={{ color: "var(--text-secondary)" }}>
+                Every account receives a permanent <span className="font-mono text-[13px]">@username</span> portfolio synced with your Google avatar. Highlight projects with code and live links, work experience, education, qualifications &amp; certificates, and social accounts.
+              </p>
+            </div>
+            <div>
+              <Link
+                href="/user"
+                className="inline-flex items-center gap-1.5 text-[14px] font-medium hover:underline"
+                style={{ color: "var(--accent)" }}
+              >
+                <span>Open your profile</span>
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </Link>
+            </div>
+          </article>
+        </div>
       </section>
     </main>
   );
