@@ -14,7 +14,6 @@ import {
   Users,
 } from "lucide-react";
 import { BriefReadyLogo } from "@/components/BriefReadyLogo";
-import { markManualHomeNavigation } from "@/components/HomeAuthRedirect";
 import { UserAvatar } from "@/components/community/UserAvatar";
 import { useAuth } from "@/lib/authContext";
 import { isAdminUsername } from "@/lib/feedbackStore";
@@ -74,7 +73,6 @@ export function TopNavbar() {
         <div className="flex items-center gap-6">
           <Link
             href="/"
-            onClick={markManualHomeNavigation}
             className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.015em]"
             style={{ color: "var(--text-primary)" }}
           >
