@@ -1,0 +1,362 @@
+[
+  {
+    "term": "modern",
+    "pattern": "\\bmodern\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Dark mode, generous whitespace, custom micro-animations, or a clean minimalist layout.",
+    "builder_risk": "Delivering a standard template that the client rejects as dated or plain.",
+    "decision_to_clarify": "2–3 reference URLs, brand kit status, and motion expectations."
+  },
+  {
+    "term": "sleek",
+    "pattern": "\\bsleek\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "High-contrast editorial styling, sharp polish, or smooth scroll interactions.",
+    "builder_risk": "Subjective design revisions after visual direction is already built.",
+    "decision_to_clarify": "Share 2–3 concrete reference sites and specify motion scope."
+  },
+  {
+    "term": "minimalist",
+    "pattern": "\\bminimalist\\b|\\bminimal\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Airy Swiss layout with custom typography, or fewer features on screen.",
+    "builder_risk": "Confusing minimal visual styling with minimal functional scope.",
+    "decision_to_clarify": "Confirm whether minimalism applies to visuals only or also to feature count."
+  },
+  {
+    "term": "clean",
+    "pattern": "\\bclean\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Uncluttered layout, balanced spacing, readable copy, and restrained palette.",
+    "builder_risk": "Client sends dense copy late and still expects the same airy feel.",
+    "decision_to_clarify": "Confirm final copy volume and visual reference sites."
+  },
+  {
+    "term": "fresh",
+    "pattern": "\\bfresh\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Updated palette, brighter imagery, or a complete rebrand.",
+    "builder_risk": "Unplanned brand identity work bundled into a website update.",
+    "decision_to_clarify": "Clarify whether existing logo, colors, and fonts stay or change."
+  },
+  {
+    "term": "premium",
+    "pattern": "\\bpremium\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Bespoke art direction, custom photography, refined animations, or luxury feel.",
+    "builder_risk": "High-touch bespoke expectations priced as a standard template build.",
+    "decision_to_clarify": "Provide reference examples and confirm budget for custom art/photography."
+  },
+  {
+    "term": "eye-catching",
+    "pattern": "\\beye[- ]catching\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Bold hero graphics, interactive animations, or custom illustrations.",
+    "builder_risk": "Unexpected motion design or illustration hours mid-project.",
+    "decision_to_clarify": "Clarify illustration, video, and animation expectations."
+  },
+  {
+    "term": "stunning",
+    "pattern": "\\bstunning\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Agency-grade custom visual craft with tailored media and motion.",
+    "builder_risk": "Undefined quality bar with no objective sign-off criterion.",
+    "decision_to_clarify": "Lock 2–3 reference benchmarks and bounded revision rounds."
+  },
+  {
+    "term": "trendy",
+    "pattern": "\\btrendy\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Current visual patterns inspired by recent startup or social brands.",
+    "builder_risk": "Rapidly shifting client tastes during design review.",
+    "decision_to_clarify": "Agree on specific reference links before starting visual design."
+  },
+  {
+    "term": "vibrant",
+    "pattern": "\\bvibrant\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Saturated colors, bold typography, or energetic photography.",
+    "builder_risk": "Contrast or brand-mismatch rework late in the build.",
+    "decision_to_clarify": "Confirm approved brand palette and accessibility contrast targets."
+  },
+  {
+    "term": "aesthetic",
+    "pattern": "\\baesthetic\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Curated boutique look matching a specific Instagram or brand moodboard.",
+    "builder_risk": "Expecting art direction without providing brand assets or references.",
+    "decision_to_clarify": "Ask for a moodboard or 2–3 visual examples."
+  },
+  {
+    "term": "high-end",
+    "pattern": "\\bhigh[- ]end\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Custom layout, editorial typography, tailored copy, and polished QA.",
+    "builder_risk": "Mismatch between boutique expectations and entry-level timeline or budget.",
+    "decision_to_clarify": "Confirm reference bar, copy/photo ownership, and budget envelope."
+  },
+  {
+    "term": "engaging",
+    "pattern": "\\bengaging\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Interactive widgets, scroll animations, video embeds, or stronger copy.",
+    "builder_risk": "Open-ended interactivity requests disguised as a style note.",
+    "decision_to_clarify": "Specify exact interactive elements or animations required."
+  },
+  {
+    "term": "polished",
+    "pattern": "\\bpolished\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "No placeholder content, tested mobile states, subtle transitions, and final QA.",
+    "builder_risk": "Final week blow-up over micro-details never explicitly listed.",
+    "decision_to_clarify": "Confirm acceptance checklist, browsers/devices, and revision cap."
+  },
+  {
+    "term": "cool",
+    "pattern": "\\bcool\\b",
+    "ambiguity_type": "Subjective / Lexical",
+    "what_client_may_mean": "Unconventional layout, subtle 3D/motion effects, or playful branding.",
+    "builder_risk": "Building the wrong aesthetic direction from zero concrete input.",
+    "decision_to_clarify": "Request 2–3 reference URLs to anchor tone."
+  },
+  {
+    "term": "professional",
+    "pattern": "\\bprofessional\\b",
+    "ambiguity_type": "Subjective / Brand",
+    "what_client_may_mean": "Custom copywriting, licensed photography, legal pages, and corporate trust polish.",
+    "builder_risk": "Delivering layout with placeholder text when the client expected finished content.",
+    "decision_to_clarify": "Owner of copy, photos, logo, domain, and privacy/terms pages."
+  },
+  {
+    "term": "brand-aligned",
+    "pattern": "\\bbrand[- ]aligned\\b|\\bon[- ]brand\\b",
+    "ambiguity_type": "Subjective / Brand",
+    "what_client_may_mean": "Strictly following an existing style guide, tone of voice, and asset library.",
+    "builder_risk": "Discovering no formal brand guide exists once design starts.",
+    "decision_to_clarify": "Confirm whether brand guidelines and source files are ready to share."
+  },
+  {
+    "term": "turnkey",
+    "pattern": "\\bturnkey\\b",
+    "ambiguity_type": "Subjective / Brand",
+    "what_client_may_mean": "End-to-end delivery including copy, hosting setup, analytics, training, and launch.",
+    "builder_risk": "Assuming build-only while client expects full operational launch.",
+    "decision_to_clarify": "Enumerate hosting, DNS, copy, legal, training, and post-launch support."
+  },
+  {
+    "term": "ready to launch",
+    "pattern": "\\bready to launch\\b|\\blaunch[- ]ready\\b",
+    "ambiguity_type": "Subjective / Brand",
+    "what_client_may_mean": "Live on production domain with real content, legal pages, SSL, and tracking.",
+    "builder_risk": "Disagreement at handoff over who configures domain, emails, or payment KYC.",
+    "decision_to_clarify": "Define launch checklist and client-owned prerequisites."
+  },
+  {
+    "term": "simple",
+    "pattern": "\\bsimple\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Easy end-user experience that may still hide auth, payments, admin, or CMS.",
+    "builder_risk": "Quoting a static site when the client expects full backend workflows.",
+    "decision_to_clarify": "User roles, screen count, payments, CMS, and authentication needs."
+  },
+  {
+    "term": "basic",
+    "pattern": "\\bbasic\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "An MVP version with reduced polish, yet still needing core business logic.",
+    "builder_risk": "Dropping features the client considers baseline necessities.",
+    "decision_to_clarify": "Explicitly list must-have v1 features versus deferred items."
+  },
+  {
+    "term": "just a",
+    "pattern": "\\bjust a\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Perception that the request is small or effortless (e.g. 'just a login').",
+    "builder_risk": "Underestimating hidden complexity like password reset, roles, or webhooks.",
+    "decision_to_clarify": "Unpack the exact workflow, edge cases, and admin requirements."
+  },
+  {
+    "term": "straightforward",
+    "pattern": "\\bstraightforward\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Feels intuitive to describe verbally, without listing edge cases.",
+    "builder_risk": "Discovering multi-step approval or data rules mid-sprint.",
+    "decision_to_clarify": "Walk through the step-by-step user flow and exception states."
+  },
+  {
+    "term": "etc.",
+    "pattern": "\\betc\\.?\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Additional unlisted items assumed to be obvious companions.",
+    "builder_risk": "Open-ended trailing list used to justify unbilled additions later.",
+    "decision_to_clarify": "Replace 'etc.' with a finite, numbered list of included items."
+  },
+  {
+    "term": "and more",
+    "pattern": "\\band more\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Unbounded extra pages, features, or sections not yet decided.",
+    "builder_risk": "No defensible scope boundary when pricing or signing off.",
+    "decision_to_clarify": "List exact features included in v1 and park future ideas in v2."
+  },
+  {
+    "term": "standard features",
+    "pattern": "\\bstandard features\\b|\\busual features\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Whatever the client saw in a competitor app (notifications, search, reports).",
+    "builder_risk": "Mismatch between assumed baselines across client and builder.",
+    "decision_to_clarify": "Name every included feature explicitly in the checklist."
+  },
+  {
+    "term": "like Uber / Airbnb / Amazon",
+    "pattern": "\\blike (?:uber|airbnb|amazon|notion|shopify|stripe|instagram|netflix)\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "One specific interaction or layout borrowed from a billion-dollar product.",
+    "builder_risk": "Ambiguous massive-scope anchor masking huge backend requirements.",
+    "decision_to_clarify": "Ask which exact 1–2 workflows they want to mimic and what to omit."
+  },
+  {
+    "term": "small tweak",
+    "pattern": "\\bsmall (?:tweak|change|update|fix)\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Perceived low effort change that could affect layout, schema, or checkout.",
+    "builder_risk": "Unbilled rework disguised as minor adjustments.",
+    "decision_to_clarify": "Specify exact pages/components affected and desired before/after state."
+  },
+  {
+    "term": "everything needed",
+    "pattern": "\\beverything needed\\b|\\ball the usual\\b",
+    "ambiguity_type": "Scope-Hiding",
+    "what_client_may_mean": "Full end-to-end bundle including unlisted admin, SEO, legal, and setup tasks.",
+    "builder_risk": "Guaranteed scope dispute at delivery.",
+    "decision_to_clarify": "Itemize included deliverables and mark unspecified items To be confirmed."
+  },
+  {
+    "term": "quick",
+    "pattern": "\\bquick(?:ly)?\\b",
+    "ambiguity_type": "Temporal Vagueness",
+    "what_client_may_mean": "Days, next Friday, or a couple of weeks — highly context-dependent.",
+    "builder_risk": "Quoting a normal 3–4 week schedule when the client expects launch this week.",
+    "decision_to_clarify": "Exact calendar launch date, timezone, and MVP vs full scope."
+  },
+  {
+    "term": "ASAP",
+    "pattern": "\\basap\\b|\\bas soon as possible\\b",
+    "ambiguity_type": "Temporal Vagueness",
+    "what_client_may_mean": "Live before an upcoming demo, investor pitch, or campaign date.",
+    "builder_risk": "Unspoken rush expectation and compressed review turnaround.",
+    "decision_to_clarify": "Exact target date, external event driver, and feedback SLA."
+  },
+  {
+    "term": "soon",
+    "pattern": "\\bsoon\\b",
+    "ambiguity_type": "Temporal Vagueness",
+    "what_client_may_mean": "Anywhere from next week to end of quarter.",
+    "builder_risk": "Resource scheduling conflicts and late kickoff surprises.",
+    "decision_to_clarify": "Agree on a specific calendar date or milestone range."
+  },
+  {
+    "term": "urgent",
+    "pattern": "\\burgent(?:ly)?\\b",
+    "ambiguity_type": "Temporal Vagueness",
+    "what_client_may_mean": "Immediate turnaround, possibly requiring weekend work or reduced scope.",
+    "builder_risk": "Taking on an impossible deadline without rush terms or scope cuts.",
+    "decision_to_clarify": "Confirm exact cutoff date and which features can ship in MVP."
+  },
+  {
+    "term": "fast turnaround",
+    "pattern": "\\bfast turnaround\\b|\\bquick turnaround\\b",
+    "ambiguity_type": "Temporal Vagueness",
+    "what_client_may_mean": "24–72 hour first draft or accelerated sprint delivery.",
+    "builder_risk": "Misaligned expectations on first-review timing and final launch.",
+    "decision_to_clarify": "Lock kickoff date, draft review date, and final handoff date."
+  },
+  {
+    "term": "jaldi",
+    "pattern": "\\bjaldi\\b|\\bfatafat\\b",
+    "ambiguity_type": "Temporal Vagueness",
+    "what_client_may_mean": "Informal Hinglish urgency — often expecting launch within days or 1–2 weeks.",
+    "builder_risk": "Unstated hard deadline behind casual WhatsApp phrasing.",
+    "decision_to_clarify": "Confirm exact target launch date and whether assets are ready now."
+  },
+  {
+    "term": "this week / next week",
+    "pattern": "\\b(?:this|next) week\\b|\\bby month[- ]end\\b",
+    "ambiguity_type": "Temporal Vagueness",
+    "what_client_may_mean": "Start vs finish date ambiguity, often ignoring asset and review delays.",
+    "builder_risk": "Assuming week starts Monday when client means live by Friday morning.",
+    "decision_to_clarify": "Specify exact day, date, timezone, and asset-delivery dependency."
+  },
+  {
+    "term": "user-friendly",
+    "pattern": "\\buser[- ]friendly\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "WCAG accessible, easy CMS editing, low learning curve, or smooth mobile UX.",
+    "builder_risk": "Only delivering basic responsive CSS breakpoints.",
+    "decision_to_clarify": "Target devices, accessibility target (WCAG AA), and editing workflow."
+  },
+  {
+    "term": "intuitive",
+    "pattern": "\\bintuitive\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "Self-explanatory onboarding, clear navigation, or zero training needed.",
+    "builder_risk": "Endless opinion-based tweaks to flows without usability criteria.",
+    "decision_to_clarify": "Define key user tasks and how usability sign-off will be checked."
+  },
+  {
+    "term": "fast",
+    "pattern": "\\bfast\\b|\\bblazing fast\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "Strong Core Web Vitals, instant search, or high backend concurrency.",
+    "builder_risk": "Unbudgeted caching, CDN, or performance tuning late in the project.",
+    "decision_to_clarify": "Set concrete target (e.g., Lighthouse mobile score or load latency)."
+  },
+  {
+    "term": "scalable",
+    "pattern": "\\bscalable\\b|\\bfuture[- ]proof\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "Clean modular codebase or infrastructure ready for 100k+ concurrent users.",
+    "builder_risk": "Over-engineering an MVP or failing unstated enterprise load targets.",
+    "decision_to_clarify": "Expected launch vs 12-month traffic and maintainability expectations."
+  },
+  {
+    "term": "secure",
+    "pattern": "\\bsecure\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "HTTPS and auth best practices, or formal pentesting, SOC2, and encryption.",
+    "builder_risk": "Missing compliance audits or role-level security constraints.",
+    "decision_to_clarify": "Data sensitivity, auth model, and compliance requirements."
+  },
+  {
+    "term": "SEO-friendly",
+    "pattern": "\\bseo[- ]?(?:friendly|optimized|ready)\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "Basic meta tags and semantic HTML, or full keyword strategy and blog copy.",
+    "builder_risk": "Client expects Google ranking guarantees instead of technical readiness.",
+    "decision_to_clarify": "Clarify technical SEO basics vs ongoing content/keyword strategy."
+  },
+  {
+    "term": "responsive",
+    "pattern": "\\bresponsive\\b|\\bmobile[- ]friendly\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "Phone/desktop CSS layout, tablet support, or native mobile app behavior.",
+    "builder_risk": "Missing dedicated mobile design specs or unsupported tablet layouts.",
+    "decision_to_clarify": "List exact target viewports/browsers and whether mobile designs exist."
+  },
+  {
+    "term": "seamless",
+    "pattern": "\\bseamless\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "Zero manual steps, real-time webhook sync, or native-feeling transitions.",
+    "builder_risk": "Hidden integration glue required to connect separate systems.",
+    "decision_to_clarify": "Specify exact handoffs between tools and acceptable sync delays."
+  },
+  {
+    "term": "flexible",
+    "pattern": "\\bflexible\\b|\\beasy to update\\b",
+    "ambiguity_type": "Unverifiable NFR",
+    "what_client_may_mean": "Editable CMS/dashboard for non-technical staff without calling a developer.",
+    "builder_risk": "Hardcoding content that the client expected to edit independently.",
+    "decision_to_clarify": "Which specific text, images, or sections must be self-editable."
+  }
+]

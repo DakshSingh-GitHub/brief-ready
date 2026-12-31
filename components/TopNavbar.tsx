@@ -1,0 +1,264 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronDown, LayoutDashboard, LogOut, Settings, UserRound } from "lucide-react";
+import { BriefReadyLogo } from "@/components/BriefReadyLogo";
+import { useAuth } from "@/lib/authContext";
+
+function getInitials(name: string, email: string): string {
+  const source = name.trim() || email.trim() || "U";
+  const parts = source.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+export function TopNavbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, profile, loading, logout } = useAuth();
+  const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const menuOpen = menuOpenPath === pathname;
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpenPath(null);
+      }
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpenPath(null);
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [menuOpen]);
+
+  const displayName =
+    profile?.display_name || user?.displayName || user?.email?.split("@")[0] || "Account";
+
+  async function handleLogout() {
+    setMenuOpenPath(null);
+    await logout();
+    router.push("/");
+  }
+
+  return (
+    <header
+      className="no-print sticky top-0 z-40 border-b"
+      style={{
+        backgroundColor: "var(--bg-canvas)",
+        borderColor: "var(--border-hairline)",
+      }}
+    >
+      <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.015em]"
+            style={{ color: "var(--text-primary)" }}
+          >
+            <BriefReadyLogo size={26} />
+            <span className="font-display text-[20px] leading-none">BriefReady</span>
+          </Link>
+
+          <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary navigation">
+            {user && (
+              <Link
+                href="/dashboard"
+                className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
+                style={{
+                  backgroundColor:
+                    pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+                      ? "var(--bg-raised)"
+                      : "transparent",
+                  color:
+                    pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+                      ? "var(--text-primary)"
+                      : "var(--text-secondary)",
+                }}
+              >
+                Dashboard
+              </Link>
+            )}
+            <Link
+              href="/how-to-use"
+              className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
+              style={{
+                backgroundColor:
+                  pathname === "/how-to-use" ? "var(--bg-raised)" : "transparent",
+                color:
+                  pathname === "/how-to-use"
+                    ? "var(--text-primary)"
+                    : "var(--text-secondary)",
+              }}
+            >
+              How to use
+            </Link>
+            <Link
+              href="/visuals"
+              className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
+              style={{
+                backgroundColor:
+                  pathname === "/visuals" ? "var(--bg-raised)" : "transparent",
+                color:
+                  pathname === "/visuals"
+                    ? "var(--text-primary)"
+                    : "var(--text-secondary)",
+              }}
+            >
+              3D Visuals
+            </Link>
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/settings"
+            className="btn-ghost flex h-9 w-9 items-center justify-center sm:hidden"
+            aria-label="Settings"
+          >
+            <Settings size={16} strokeWidth={1.5} />
+          </Link>
+
+          {loading ? (
+            <div
+              className="h-9 w-20 rounded-[10px]"
+              style={{ backgroundColor: "var(--bg-raised)" }}
+              aria-hidden="true"
+            />
+          ) : user ? (
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpenPath((prev) => (prev === pathname ? null : pathname))}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                className="flex h-9 items-center gap-2 rounded-[10px] border px-2.5 text-[14px] font-medium transition-colors"
+                style={{
+                  backgroundColor: "var(--bg-card)",
+                  borderColor: "var(--border-hairline)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <span
+                  className="flex h-6 w-6 items-center justify-center rounded-[6px] font-mono text-[11px] font-medium"
+                  style={{
+                    backgroundColor: "var(--accent-soft)",
+                    color: "var(--accent)",
+                  }}
+                >
+                  {getInitials(displayName, user.email ?? "")}
+                </span>
+                <span className="hidden max-w-[140px] truncate sm:inline">{displayName}</span>
+                <ChevronDown size={15} strokeWidth={1.5} style={{ color: "var(--text-muted)" }} />
+              </button>
+
+              {menuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-56 rounded-[14px] border p-1.5"
+                  style={{
+                    backgroundColor: "var(--bg-card)",
+                    borderColor: "var(--border-hairline)",
+                    boxShadow: "var(--shadow-popover)",
+                  }}
+                >
+                  <div
+                    className="mb-1 border-b px-3 py-2"
+                    style={{ borderColor: "var(--border-hairline)" }}
+                  >
+                    <p
+                      className="truncate text-[13px] font-medium"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      {displayName}
+                    </p>
+                    <p
+                      className="truncate text-[12px]"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {user.email}
+                    </p>
+                  </div>
+
+                  <Link
+                    role="menuitem"
+                    href="/manage-account"
+                    onClick={() => setMenuOpenPath(null)}
+                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                  >
+                    <UserRound size={16} strokeWidth={1.5} />
+                    <span>Manage Account</span>
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/settings"
+                    onClick={() => setMenuOpenPath(null)}
+                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                  >
+                    <Settings size={16} strokeWidth={1.5} />
+                    <span>General Settings</span>
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/dashboard"
+                    onClick={() => setMenuOpenPath(null)}
+                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                  >
+                    <LayoutDashboard size={16} strokeWidth={1.5} />
+                    <span>Dashboard</span>
+                  </Link>
+
+                  <div
+                    className="my-1 border-t"
+                    style={{ borderColor: "var(--border-hairline)" }}
+                  />
+                  <button
+                    role="menuitem"
+                    type="button"
+                    onClick={handleLogout}
+                    className="btn-ghost flex w-full items-center gap-2.5 px-3 py-2 text-left text-[14px]"
+                    style={{ color: "var(--contradiction-fg)" }}
+                  >
+                    <LogOut size={16} strokeWidth={1.5} />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/settings"
+                className="btn-ghost hidden h-9 items-center gap-1.5 px-3 text-[14px] sm:inline-flex"
+              >
+                <Settings size={15} strokeWidth={1.5} />
+                <span>Settings</span>
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center rounded-[10px] border px-4 text-[14px] font-medium transition-colors"
+                style={{
+                  backgroundColor: "var(--bg-card)",
+                  borderColor: "var(--border-hairline)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                Login
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

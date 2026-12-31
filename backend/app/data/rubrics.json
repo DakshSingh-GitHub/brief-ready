@@ -1,0 +1,584 @@
+{
+  "marketing_site": {
+    "display_name": "Marketing Site",
+    "description": "Brochure, landing page, portfolio, or company website focused on presenting information and capturing leads.",
+    "required_decisions": [
+      {
+        "key": "page_count",
+        "label": "Page count & site structure",
+        "brief_slot": "Page Count & Scope",
+        "description": "Exact number of pages or landing sections and whether reusable templates are needed.",
+        "why_it_matters": "Each additional unique layout increases design, build, and QA effort.",
+        "default_questions": {
+          "friendly": "Could you share roughly how many pages you have in mind (for example, Home, About, Services, Contact) or whether a single landing page fits best?",
+          "concise": "How many pages or sections do you need, and which ones are included in launch scope?",
+          "formal": "Please confirm the target page count and site map for the initial release."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "visual_direction",
+        "label": "Visual style & references",
+        "brief_slot": "Visual Direction",
+        "description": "Reference websites, existing brand kit, color palette, typography, and motion expectations.",
+        "why_it_matters": "Subjective words like modern or clean mean very different things to different teams and drive revision loops.",
+        "default_questions": {
+          "friendly": "Do you have 2–3 websites whose look you like, plus an existing logo or brand guide we should follow?",
+          "concise": "Share 2–3 reference URLs and confirm whether a brand kit (logo, colors, fonts) already exists.",
+          "formal": "Please provide two to three visual reference sites and confirm the availability of approved brand guidelines."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 2, "blocker": 3 }
+      },
+      {
+        "key": "content_ownership",
+        "label": "Copy, imagery & asset ownership",
+        "brief_slot": "Content & Assets",
+        "description": "Who supplies final written copy, photography, illustrations, logo files, and legal pages.",
+        "why_it_matters": "Waiting on final copy or licensing stock photos frequently blocks launch more than development.",
+        "default_questions": {
+          "friendly": "Will your team provide the final text, photos, and logo, or would you like copywriting and stock imagery included separately?",
+          "concise": "Who is supplying final copy, images, logo files, and privacy/terms pages?",
+          "formal": "Please specify responsibility for delivering final copywriting, licensed photography, brand assets, and legal policies."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 4, "blocker": 4 }
+      },
+      {
+        "key": "core_features",
+        "label": "Interactive features & CMS",
+        "brief_slot": "Features & Integrations",
+        "description": "Forms, newsletter signup, blog/CMS editing, analytics, booking embeds, or multilingual support.",
+        "why_it_matters": "Adding a CMS, CRM sync, or custom booking flow turns a static site into a larger build.",
+        "default_questions": {
+          "friendly": "Beyond displaying pages, what should visitors be able to do (like contact forms, newsletter signups, booking, or blog editing)?",
+          "concise": "Which interactive features are needed: forms, CMS/blog, booking embed, analytics, or CRM integration?",
+          "formal": "Please enumerate required functional features, including contact forms, content management, analytics, and third-party integrations."
+        },
+        "default_scores": { "scope": 5, "cost": 4, "timeline": 4, "blocker": 4 }
+      },
+      {
+        "key": "timeline_deadline",
+        "label": "Target launch date & review SLA",
+        "brief_slot": "Target Timeline",
+        "description": "Exact calendar launch date, event deadline, MVP vs full launch, and client feedback turnaround.",
+        "why_it_matters": "Schedule compression changes staffing, scope phasing, and whether custom work is realistic.",
+        "default_questions": {
+          "friendly": "What target launch date are you aiming for, and is there a fixed event or demo driving that deadline?",
+          "concise": "What is the target launch date and timezone, and is there a hard deadline?",
+          "formal": "Please confirm the target production launch date, any immutable external milestones, and expected feedback turnaround."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 5, "blocker": 4 }
+      },
+      {
+        "key": "hosting_domain",
+        "label": "Domain, hosting & handoff",
+        "brief_slot": "Hosting & Handoff",
+        "description": "Existing domain/DNS registrar, hosting preference, and ongoing maintenance ownership.",
+        "why_it_matters": "Hosting platform constraints determine build architecture and ongoing client costs.",
+        "default_questions": {
+          "friendly": "Do you already have a domain and hosting provider set up, or should we recommend a simple option for launch?",
+          "concise": "Who owns the domain and hosting account, and do you have a preferred platform?",
+          "formal": "Please confirm domain ownership, target hosting environment, and post-launch maintenance responsibilities."
+        },
+        "default_scores": { "scope": 2, "cost": 2, "timeline": 3, "blocker": 3 }
+      },
+      {
+        "key": "budget_range",
+        "label": "Budget envelope & phasing",
+        "brief_slot": "Budget Constraints",
+        "description": "Target investment range or ceiling to align scope options cleanly.",
+        "why_it_matters": "Knowing the budget range avoids proposing custom builds that exceed client expectations.",
+        "default_questions": {
+          "friendly": "Do you have a ballpark budget range in mind so I can tailor the scope and recommend the right trade-offs?",
+          "concise": "What is your target budget range for the initial release?",
+          "formal": "Please share the approved budget range for this phase so scope options can be aligned accordingly."
+        },
+        "default_scores": { "scope": 4, "cost": 5, "timeline": 2, "blocker": 3 }
+      }
+    ]
+  },
+  "web_app_saas": {
+    "display_name": "Web App / SaaS",
+    "description": "Interactive web application with user accounts, dashboards, workflows, data persistence, or billing.",
+    "required_decisions": [
+      {
+        "key": "core_workflows",
+        "label": "Core MVP user workflows",
+        "brief_slot": "Core Workflows",
+        "description": "The primary end-to-end tasks a user must complete in version 1.",
+        "why_it_matters": "Defining exact workflows separates an achievable MVP from an open-ended product backlog.",
+        "default_questions": {
+          "friendly": "What are the top 2–3 tasks a user should be able to complete from start to finish in the first version?",
+          "concise": "List the must-have end-to-end user workflows for v1 (and anything deferred to v2).",
+          "formal": "Please define the critical user journeys included in the initial release scope versus subsequent phases."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 5, "blocker": 5 }
+      },
+      {
+        "key": "auth_roles",
+        "label": "Authentication & user roles",
+        "brief_slot": "Auth & Permissions",
+        "description": "Sign-in methods (email, Google, SSO) and distinct role permissions (admin, team member, customer).",
+        "why_it_matters": "Multi-tenant workspaces, RBAC, and SSO add substantial security and backend complexity.",
+        "default_questions": {
+          "friendly": "Which types of users will log in (for example, admins, team members, or customers), and how should they sign in?",
+          "concise": "Specify login methods (email, OAuth, SSO) and required user roles or team workspaces.",
+          "formal": "Please specify authentication requirements, tenant isolation needs, and role-based access permissions."
+        },
+        "default_scores": { "scope": 5, "cost": 4, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "billing_payments",
+        "label": "Billing & subscription model",
+        "brief_slot": "Billing & Payments",
+        "description": "Free vs paid plans, Stripe/Razorpay integration, trials, invoices, or deferred monetization.",
+        "why_it_matters": "Payment webhooks, refunds, taxes, and plan gating materially change effort and compliance needs.",
+        "default_questions": {
+          "friendly": "Do you need paid subscriptions or one-time payments in v1, or can billing come after the initial launch?",
+          "concise": "Is billing required for v1? If yes, which provider and pricing model (one-time, subscription, usage)?",
+          "formal": "Please confirm whether payment processing and subscription management are in scope for v1, including preferred provider."
+        },
+        "default_scores": { "scope": 4, "cost": 5, "timeline": 4, "blocker": 3 }
+      },
+      {
+        "key": "integrations_apis",
+        "label": "Third-party APIs & data sources",
+        "brief_slot": "Integrations & APIs",
+        "description": "External services to connect (email, calendar, CRM, webhooks, AI APIs) and existing data migration.",
+        "why_it_matters": "External API rate limits, approvals, and legacy data cleanup often dominate engineering time.",
+        "default_questions": {
+          "friendly": "Should the app connect to any external tools you already use (like email, calendar, Slack, or a CRM), or import existing data?",
+          "concise": "Which third-party APIs, webhooks, or legacy data imports are required for launch?",
+          "formal": "Please list all required external API integrations and confirm any legacy data migration requirements."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 4, "blocker": 4 }
+      },
+      {
+        "key": "admin_reporting",
+        "label": "Admin panel & reporting",
+        "brief_slot": "Admin & Analytics",
+        "description": "Internal management screens, moderation tools, audit logs, exports, and analytics dashboards.",
+        "why_it_matters": "Clients often assume an admin backend is included inside simple front-end requests.",
+        "default_questions": {
+          "friendly": "What do you and your team need to manage behind the scenes (such as approving users, viewing reports, or exporting CSVs)?",
+          "concise": "What internal admin screens, reports, or export capabilities are needed in v1?",
+          "formal": "Please confirm the functional scope of administrative interfaces, reporting views, and data export formats."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 3, "blocker": 3 }
+      },
+      {
+        "key": "security_nfr",
+        "label": "Compliance, scale & NFRs",
+        "brief_slot": "Security & NFRs",
+        "description": "Expected user volume, data residency, GDPR/SOC2/HIPAA needs, and uptime requirements.",
+        "why_it_matters": "Compliance and high-availability requirements reshape architecture from day one.",
+        "default_questions": {
+          "friendly": "Are there any privacy or compliance rules we need to respect, and roughly how many active users do you expect in the first few months?",
+          "concise": "Confirm expected launch traffic, data sensitivity, and any compliance requirements (GDPR, HIPAA, SOC2).",
+          "formal": "Please identify applicable regulatory or compliance mandates and projected initial concurrency targets."
+        },
+        "default_scores": { "scope": 3, "cost": 4, "timeline": 3, "blocker": 4 }
+      },
+      {
+        "key": "timeline_deadline",
+        "label": "Launch date & milestone phasing",
+        "brief_slot": "Target Timeline",
+        "description": "Target beta/production date, demo commitments, and phased rollout plan.",
+        "why_it_matters": "Clear dates allow separating a realistic beta from full production polish.",
+        "default_questions": {
+          "friendly": "When are you hoping to put a first working version in front of users, and is there a fixed demo or launch date?",
+          "concise": "What are your target beta and production launch dates?",
+          "formal": "Please confirm target delivery milestones for internal review, beta release, and production launch."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 5, "blocker": 4 }
+      },
+      {
+        "key": "budget_range",
+        "label": "Budget envelope",
+        "brief_slot": "Budget Constraints",
+        "description": "Available build budget and ongoing hosting/API cost tolerance.",
+        "why_it_matters": "Scopes build-vs-buy decisions such as managed auth and UI component libraries.",
+        "default_questions": {
+          "friendly": "Do you have a target budget range for this MVP so we can propose a realistic scope?",
+          "concise": "What is the budget ceiling for the initial MVP build?",
+          "formal": "Please confirm the allocated budget range for initial development and third-party infrastructure costs."
+        },
+        "default_scores": { "scope": 4, "cost": 5, "timeline": 2, "blocker": 3 }
+      }
+    ]
+  },
+  "ecommerce": {
+    "display_name": "E-Commerce",
+    "description": "Online store with product catalog, cart, checkout, payment processing, shipping, and order management.",
+    "required_decisions": [
+      {
+        "key": "catalog_size",
+        "label": "Catalog size & variants",
+        "brief_slot": "Product Catalog",
+        "description": "Number of SKUs, physical vs digital goods, size/color variants, bundles, or subscriptions.",
+        "why_it_matters": "Managing 12 simple SKUs differs completely from 2,000 products with variants and inventory sync.",
+        "default_questions": {
+          "friendly": "Roughly how many products will you launch with, and do items have options like sizes, colors, or bundles?",
+          "concise": "How many SKUs at launch? Physical or digital? Any variants, bundles, or subscriptions?",
+          "formal": "Please specify the initial SKU count, product types, variant matrices, and whether inventory migration is required."
+        },
+        "default_scores": { "scope": 5, "cost": 4, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "payments_taxes",
+        "label": "Payment gateways & taxes",
+        "brief_slot": "Payments & Taxes",
+        "description": "Stripe, Razorpay, Shopify Payments, COD, multi-currency, GST/VAT/sales tax calculation.",
+        "why_it_matters": "Payment gateway onboarding, COD workflows, and regional tax rules directly affect checkout build time.",
+        "default_questions": {
+          "friendly": "Which payment methods do you need at checkout (cards, UPI, cash on delivery), and which currencies or tax regions apply?",
+          "concise": "Confirm payment gateway(s), COD support, currencies, and tax handling (GST/VAT/sales tax).",
+          "formal": "Please confirm required payment processors, supported currencies, and jurisdictional tax calculation requirements."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "shipping_fulfillment",
+        "label": "Shipping & fulfillment rules",
+        "brief_slot": "Shipping & Fulfillment",
+        "description": "Flat rates, weight-based zones, carrier integrations, pickup, returns, and order notifications.",
+        "why_it_matters": "Carrier APIs and return portals add non-trivial integration and testing work.",
+        "default_questions": {
+          "friendly": "How do you plan to handle shipping rates and order fulfillment (flat rate, courier integration, local pickup)?",
+          "concise": "Specify shipping rate logic, target regions, courier integrations, and return/refund flow.",
+          "formal": "Please outline shipping zones, carrier integration requirements, fulfillment workflows, and return policies."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 3, "blocker": 4 }
+      },
+      {
+        "key": "platform_preference",
+        "label": "Storefront platform preference",
+        "brief_slot": "Platform & Admin",
+        "description": "Shopify, WooCommerce, or custom headless build, plus who manages day-to-day catalog updates.",
+        "why_it_matters": "Platform choice can swing project cost and timeline by 3x to 5x.",
+        "default_questions": {
+          "friendly": "Are you open to a platform like Shopify so your team can easily manage orders, or do you specifically need a custom storefront?",
+          "concise": "Preferred platform (Shopify, WooCommerce, custom headless) or open to recommendation?",
+          "formal": "Please confirm whether an existing commerce platform is mandated or if a platform recommendation is requested."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 4, "blocker": 4 }
+      },
+      {
+        "key": "product_assets",
+        "label": "Product photos & copy ownership",
+        "brief_slot": "Content & Assets",
+        "description": "Availability of SKU photography, descriptions, sizing charts, policies, and spreadsheet data.",
+        "why_it_matters": "Uploading and formatting hundreds of incomplete product records stalls store launch.",
+        "default_questions": {
+          "friendly": "Are your product photos, descriptions, and policies ready in a spreadsheet, or will those need to be prepared during the build?",
+          "concise": "Are product photos, descriptions, prices, and store policies finalized and ready to import?",
+          "formal": "Please confirm readiness and ownership of product imagery, descriptions, pricing data, and legal store policies."
+        },
+        "default_scores": { "scope": 4, "cost": 3, "timeline": 4, "blocker": 4 }
+      },
+      {
+        "key": "visual_direction",
+        "label": "Visual direction & brand kit",
+        "brief_slot": "Visual Direction",
+        "description": "Reference stores, logo/brand assets, and mobile-first shopping expectations.",
+        "why_it_matters": "Prevents subjective rework after store templates are configured.",
+        "default_questions": {
+          "friendly": "Could you share 2–3 online stores whose look and checkout flow feel right for your brand?",
+          "concise": "Share 2–3 reference stores and confirm brand kit status (logo, colors, fonts).",
+          "formal": "Please supply two to three reference storefronts and confirm the availability of brand assets."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 2, "blocker": 3 }
+      },
+      {
+        "key": "timeline_deadline",
+        "label": "Store launch deadline",
+        "brief_slot": "Target Timeline",
+        "description": "Exact launch date, seasonal campaign cutoff, or promo drop deadline.",
+        "why_it_matters": "Gateway KYC approval and courier setup often take 5–10 business days outside development.",
+        "default_questions": {
+          "friendly": "What target date are you aiming to start accepting orders, and is it tied to a specific sale or launch event?",
+          "concise": "What is the target go-live date for accepting live orders?",
+          "formal": "Please confirm the target commercial launch date and any dependent promotional campaigns."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 5, "blocker": 4 }
+      }
+    ]
+  },
+  "ui_ux_design": {
+    "display_name": "UI/UX Design",
+    "description": "Wireframes, visual interface design, clickable prototypes, design systems, or Figma-to-dev handoff.",
+    "required_decisions": [
+      {
+        "key": "screen_count",
+        "label": "Screen count & user flows",
+        "brief_slot": "Screens & Flows",
+        "description": "Exact number of unique screens, states (empty/error/loading), and desktop vs mobile variants.",
+        "why_it_matters": "Design effort scales with unique screens and responsive states, not vague page descriptions.",
+        "default_questions": {
+          "friendly": "Roughly how many unique screens or key flows should we design, and do you need both desktop and mobile versions?",
+          "concise": "How many unique screens/flows are in scope, and which breakpoints (desktop, mobile, both)?",
+          "formal": "Please confirm the estimated count of unique screens, key user flows, and required responsive viewports."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "deliverable_format",
+        "label": "Design deliverables & dev handoff",
+        "brief_slot": "Deliverables & Handoff",
+        "description": "Wireframes, high-fidelity Figma mockups, clickable prototype, component library, or Webflow/code build.",
+        "why_it_matters": "Clients frequently assume development or Webflow implementation is bundled into design work.",
+        "default_questions": {
+          "friendly": "Which deliverables do you need at the end (wireframes, Figma UI screens, a clickable prototype, or a design system)? Should development stay separate?",
+          "concise": "Specify final deliverables: wireframes, hi-fi Figma, prototype, design system, and confirm if build is excluded.",
+          "formal": "Please define required design artifacts and explicitly confirm whether front-end implementation is excluded from scope."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "brand_kit",
+        "label": "Existing brand kit & references",
+        "brief_slot": "Brand & Visual Direction",
+        "description": "Logo, typography, colors, tone guidelines, and 2–3 visual references.",
+        "why_it_matters": "Creating visual identity from scratch is a distinct phase from product UI design.",
+        "default_questions": {
+          "friendly": "Do you already have a logo, colors, and fonts locked in, along with 2–3 reference products whose visual style matches your taste?",
+          "concise": "Do you have an existing brand kit? Share 2–3 visual references.",
+          "formal": "Please confirm the availability of existing brand guidelines and provide reference examples illustrating desired visual tone."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 3, "blocker": 4 }
+      },
+      {
+        "key": "revision_rounds",
+        "label": "Revision rounds & approval process",
+        "brief_slot": "Revisions & Sign-off",
+        "description": "Number of feedback rounds included and who holds final approval authority.",
+        "why_it_matters": "Uncapped revisions and late stakeholder feedback cause unbounded schedule drift.",
+        "default_questions": {
+          "friendly": "Who will give final design feedback, and does two rounds of revisions per milestone work for your team?",
+          "concise": "Who is the final approver, and how many revision rounds should we plan for?",
+          "formal": "Please identify the designated decision-maker and confirm acceptance of bounded revision rounds per milestone."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 4, "blocker": 3 }
+      },
+      {
+        "key": "copy_assets",
+        "label": "Copywriting & visual assets",
+        "brief_slot": "Content & Assets",
+        "description": "Who supplies UX copy, marketing headlines, custom illustrations, icons, and photos.",
+        "why_it_matters": "Designing around final content prevents re-layout work once real text arrives.",
+        "default_questions": {
+          "friendly": "Will you share the final wording and photos for the screens, or should we design around draft copy you'll finalize later?",
+          "concise": "Who provides UI copy, illustrations, and photography?",
+          "formal": "Please confirm ownership for supplying final interface copy, custom illustrations, and licensed visual media."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 3, "blocker": 3 }
+      },
+      {
+        "key": "accessibility_target",
+        "label": "Accessibility & usability needs",
+        "brief_slot": "Accessibility Target",
+        "description": "WCAG 2.1 AA contrast, font scaling, keyboard focus states, or target audience device constraints.",
+        "why_it_matters": "Formal accessibility sign-off requires dedicated contrast, state, and annotation coverage.",
+        "default_questions": {
+          "friendly": "Are there specific accessibility targets (such as WCAG AA contrast) or older/mobile-first devices we should prioritize?",
+          "concise": "Do designs need formal WCAG 2.1 AA compliance annotations?",
+          "formal": "Please confirm required accessibility conformance standards and primary user device constraints."
+        },
+        "default_scores": { "scope": 3, "cost": 2, "timeline": 2, "blocker": 2 }
+      },
+      {
+        "key": "timeline_deadline",
+        "label": "Target handoff date",
+        "brief_slot": "Target Timeline",
+        "description": "Exact deadline for first concepts, prototype review, and developer handoff.",
+        "why_it_matters": "Aligns feedback cadence so reviews don't compress final polish.",
+        "default_questions": {
+          "friendly": "When do you need final designs ready for review or developer handoff?",
+          "concise": "What is the target date for final design handoff?",
+          "formal": "Please confirm target milestone dates for concept review and final design handoff."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 5, "blocker": 4 }
+      }
+    ]
+  },
+  "mobile_app": {
+    "display_name": "Mobile App",
+    "description": "Native or cross-platform iOS/Android application with store distribution and mobile-specific features.",
+    "required_decisions": [
+      {
+        "key": "target_platforms",
+        "label": "Target platforms (iOS / Android)",
+        "brief_slot": "Platforms",
+        "description": "iOS only, Android only, or both; tablet support; native vs cross-platform preference.",
+        "why_it_matters": "Supporting both OSes, tablets, and store guidelines drives build, QA, and release scope.",
+        "default_questions": {
+          "friendly": "Do you need the app on iOS, Android, or both for launch, and should it support tablets as well?",
+          "concise": "Target platforms for v1: iOS, Android, or both? Tablet support required?",
+          "formal": "Please confirm supported operating systems, minimum OS versions, and tablet form-factor requirements."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 5, "blocker": 5 }
+      },
+      {
+        "key": "core_features",
+        "label": "Core mobile workflows & device APIs",
+        "brief_slot": "Core Features & Device APIs",
+        "description": "Key screens, push notifications, offline sync, camera, GPS, biometrics, or payments.",
+        "why_it_matters": "Offline sync, background location, and hardware integrations add disproportionate engineering risk.",
+        "default_questions": {
+          "friendly": "Which core features must be in v1, and does the app need device features like push notifications, camera, GPS, or offline access?",
+          "concise": "List v1 flows and required device capabilities (push, camera, GPS, offline mode, biometrics).",
+          "formal": "Please enumerate required v1 workflows and native device API integrations."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "backend_status",
+        "label": "Backend API & admin availability",
+        "brief_slot": "Backend & Admin",
+        "description": "Whether an existing backend/API is ready or must be built alongside the mobile app.",
+        "why_it_matters": "Building backend services, auth, and admin tools can easily double total scope.",
+        "default_questions": {
+          "friendly": "Do you already have a backend/API ready for the app to connect to, or should we include building the backend too?",
+          "concise": "Does a backend API already exist, or is backend/admin development included in scope?",
+          "formal": "Please confirm whether backend APIs and data infrastructure exist or fall within this engagement's scope."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 5, "blocker": 5 }
+      },
+      {
+        "key": "store_release",
+        "label": "App Store / Play Store submission",
+        "brief_slot": "Store Release",
+        "description": "Who owns Apple/Google developer accounts, privacy labels, screenshots, and store review compliance.",
+        "why_it_matters": "App Store review and account verification take days to weeks and require strict compliance.",
+        "default_questions": {
+          "friendly": "Do you already have Apple Developer and Google Play accounts set up, and should store submission be part of our handoff?",
+          "concise": "Confirm developer account ownership and whether App Store/Play Store submission is included.",
+          "formal": "Please confirm ownership of Apple/Google developer accounts and release submission responsibilities."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 4, "blocker": 3 }
+      },
+      {
+        "key": "design_readiness",
+        "label": "UI design & wireframes status",
+        "brief_slot": "Design Status",
+        "description": "Whether Figma designs are complete or full UI/UX design is part of the engagement.",
+        "why_it_matters": "Coding without approved screens causes expensive mobile rework.",
+        "default_questions": {
+          "friendly": "Do you already have screen designs or wireframes ready, or would you like UI/UX design included first?",
+          "concise": "Are UI designs ready in Figma, or is UI/UX design in scope?",
+          "formal": "Please clarify whether approved mobile UI designs will be supplied or must be produced as part of this phase."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 4, "blocker": 4 }
+      },
+      {
+        "key": "timeline_deadline",
+        "label": "Target beta & store launch date",
+        "brief_slot": "Target Timeline",
+        "description": "Target TestFlight/Play internal testing date vs public store launch date.",
+        "why_it_matters": "Store review buffer must be separated from engineering completion.",
+        "default_questions": {
+          "friendly": "What target date are you aiming for a testable build, and when would you like it live in the stores?",
+          "concise": "Target dates for internal beta and public store release?",
+          "formal": "Please specify target milestone dates for beta testing and public app store release."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 5, "blocker": 4 }
+      },
+      {
+        "key": "budget_range",
+        "label": "Budget envelope",
+        "brief_slot": "Budget Constraints",
+        "description": "Target budget range for MVP engineering, design, and ongoing backend services.",
+        "why_it_matters": "Aligns native vs cross-platform approach and v1 feature prioritization.",
+        "default_questions": {
+          "friendly": "Do you have a ballpark budget range in mind for the first version?",
+          "concise": "What is the target budget range for v1?",
+          "formal": "Please confirm the allocated budget range for the initial mobile release."
+        },
+        "default_scores": { "scope": 4, "cost": 5, "timeline": 2, "blocker": 3 }
+      }
+    ]
+  },
+  "general": {
+    "display_name": "General Digital Project",
+    "description": "Fallback rubric for digital builds, automations, consulting deliverables, or mixed-scope requests.",
+    "required_decisions": [
+      {
+        "key": "primary_deliverable",
+        "label": "Primary deliverable & outcome",
+        "brief_slot": "Primary Deliverable",
+        "description": "The concrete output expected at completion and what problem it solves.",
+        "why_it_matters": "Without an explicit deliverable boundary, success criteria remain subjective.",
+        "default_questions": {
+          "friendly": "Could you describe the main tangible deliverable you expect at the end and the key goal it needs to achieve?",
+          "concise": "What exact deliverable is expected at handoff, and what is the primary goal?",
+          "formal": "Please define the primary deliverable and measurable business objective for this engagement."
+        },
+        "default_scores": { "scope": 5, "cost": 5, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "included_features",
+        "label": "In-scope items & exclusions",
+        "brief_slot": "Scope Boundaries",
+        "description": "Specific features, integrations, or tasks that are explicitly included or deferred.",
+        "why_it_matters": "Explicit boundaries prevent mid-project disputes over assumed additions.",
+        "default_questions": {
+          "friendly": "Which specific features or tasks are must-haves for this phase, and is there anything you already know can wait until later?",
+          "concise": "List must-have scope items and any explicit exclusions for this phase.",
+          "formal": "Please delineate mandatory inclusions and explicit exclusions for the initial phase."
+        },
+        "default_scores": { "scope": 5, "cost": 4, "timeline": 4, "blocker": 5 }
+      },
+      {
+        "key": "inputs_assets",
+        "label": "Client-supplied inputs & access",
+        "brief_slot": "Content & Inputs",
+        "description": "Data, copy, credentials, documentation, or assets required from the client.",
+        "why_it_matters": "Missing source material is a top cause of stalled freelance deliveries.",
+        "default_questions": {
+          "friendly": "What materials, data, or account access will your team provide before work begins?",
+          "concise": "Which inputs, content, assets, or system access will your team supply?",
+          "formal": "Please confirm all client-furnished materials, credentials, and source assets required prior to kickoff."
+        },
+        "default_scores": { "scope": 4, "cost": 3, "timeline": 4, "blocker": 4 }
+      },
+      {
+        "key": "acceptance_criteria",
+        "label": "Definition of done",
+        "brief_slot": "Acceptance Criteria",
+        "description": "How both sides verify completion (review checklist, test run, stakeholder sign-off).",
+        "why_it_matters": "Prevents subjective rework at final sign-off.",
+        "default_questions": {
+          "friendly": "How will you know this project is completely done and ready for sign-off?",
+          "concise": "What concrete acceptance criteria define completion?",
+          "formal": "Please specify the objective acceptance criteria and sign-off procedure for completion."
+        },
+        "default_scores": { "scope": 4, "cost": 4, "timeline": 3, "blocker": 4 }
+      },
+      {
+        "key": "timeline_deadline",
+        "label": "Target deadline & milestones",
+        "brief_slot": "Target Timeline",
+        "description": "Exact target date, interim check-ins, and review turnaround expectations.",
+        "why_it_matters": "Sets realistic delivery pacing and avoids unspoken urgency.",
+        "default_questions": {
+          "friendly": "What target date are you hoping to wrap this up by, and is there a fixed deadline behind it?",
+          "concise": "What is the target completion date and any hard external deadline?",
+          "formal": "Please confirm the target completion date and any immutable milestone deadlines."
+        },
+        "default_scores": { "scope": 3, "cost": 3, "timeline": 5, "blocker": 4 }
+      },
+      {
+        "key": "budget_range",
+        "label": "Budget envelope",
+        "brief_slot": "Budget Constraints",
+        "description": "Target investment range for scoping trade-offs.",
+        "why_it_matters": "Helps propose practical options without guessing budget capacity.",
+        "default_questions": {
+          "friendly": "Do you have a ballpark budget range in mind so I can tailor the plan accordingly?",
+          "concise": "What is your target budget range for this project?",
+          "formal": "Please share the approved budget range for this engagement."
+        },
+        "default_scores": { "scope": 4, "cost": 5, "timeline": 2, "blocker": 3 }
+      }
+    ]
+  }
+}
