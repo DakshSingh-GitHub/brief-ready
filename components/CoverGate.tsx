@@ -375,6 +375,18 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
     return window.sessionStorage.getItem(COVER_SESSION_KEY) === "1";
   });
   const [exiting, setExiting] = useState(false);
+  const [titleExpanded, setTitleExpanded] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  });
+
+  useEffect(() => {
+    if (entered || titleExpanded) return;
+    const timer = window.setTimeout(() => {
+      setTitleExpanded(true);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [entered, titleExpanded]);
 
   // Sync cover visibility with TopNavbar so the header strip matches the cover background
   useEffect(() => {
@@ -500,21 +512,50 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
 
           <div className="relative z-10 flex flex-col items-center px-6 text-center">
             <h1
-              className="text-[clamp(3.2rem,8.5vw,6.25rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-white select-none"
+              aria-label="BriefReady"
+              className="inline-flex items-baseline justify-center text-[clamp(3.2rem,8.5vw,6.25rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-white select-none"
               style={{
                 textShadow: isDark
                   ? "0 8px 32px rgba(0, 0, 0, 0.45)"
                   : "0 8px 32px rgba(130, 38, 4, 0.38), 0 2px 8px rgba(130, 38, 4, 0.24)",
               }}
             >
-              BriefReady
+              <span>B</span>
+              <span
+                aria-hidden="true"
+                className="inline-block overflow-hidden whitespace-nowrap align-baseline"
+                style={{
+                  maxWidth: titleExpanded ? "4.5ch" : "0px",
+                  opacity: titleExpanded ? 1 : 0,
+                  clipPath: titleExpanded ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)",
+                  transition:
+                    "max-width 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms, clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                rief
+              </span>
+              <span>R</span>
+              <span
+                aria-hidden="true"
+                className="inline-block overflow-hidden whitespace-nowrap align-baseline"
+                style={{
+                  maxWidth: titleExpanded ? "5ch" : "0px",
+                  opacity: titleExpanded ? 1 : 0,
+                  clipPath: titleExpanded ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)",
+                  transition:
+                    "max-width 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms, clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                eady
+              </span>
             </h1>
 
             <button
               type="button"
               onClick={handleEnter}
-              className="group mt-7 inline-flex cursor-pointer items-center gap-2.5 rounded-full px-7 py-3 text-[16px] font-medium text-white backdrop-blur-md transition-all duration-300 ease-out hover:scale-[1.04] active:scale-[0.98]"
+              className="group mt-7 inline-flex cursor-pointer items-center gap-2.5 rounded-full px-7 py-3 text-[16px] font-medium text-white backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.04] active:scale-[0.98]"
               style={{
+                opacity: titleExpanded ? 1 : 0.72,
                 backgroundColor: isDark
                   ? "rgba(255, 255, 255, 0.10)"
                   : "rgba(160, 48, 8, 0.24)",
