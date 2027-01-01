@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -16,6 +17,11 @@ import {
   Users,
 } from "lucide-react";
 import { BriefReadyLogo } from "@/components/BriefReadyLogo";
+import {
+  COVER_SESSION_KEY,
+  COVER_STATE_EVENT,
+  SHOW_COVER_EVENT,
+} from "@/components/CoverGate";
 import { UserAvatar } from "@/components/community/UserAvatar";
 import { useAuth } from "@/lib/authContext";
 import { isAdminUsername } from "@/lib/feedbackStore";
@@ -27,8 +33,27 @@ export function TopNavbar() {
   const { user, profile, loading, isDemo, enterDemoMode, logout } = useAuth();
   const { resolvedTheme, updateSetting } = useSettings();
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const [coverVisible, setCoverVisible] = useState<boolean>(false);
   const menuOpen = menuOpenPath === pathname;
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (pathname === "/") {
+      const entered = window.sessionStorage.getItem(COVER_SESSION_KEY) === "1";
+      setCoverVisible(!entered);
+    } else {
+      setCoverVisible(false);
+    }
+    function onCoverState(e: Event) {
+      const detail = (e as CustomEvent<{ visible?: boolean }>).detail;
+      if (typeof detail?.visible === "boolean") {
+        setCoverVisible(detail.visible);
+      }
+    }
+    window.addEventListener(COVER_STATE_EVENT, onCoverState);
+    return () => window.removeEventListener(COVER_STATE_EVENT, onCoverState);
+  }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -56,6 +81,17 @@ export function TopNavbar() {
     updateSetting("theme", resolvedTheme === "dark" ? "light" : "dark");
   }
 
+  function handleBackToCover() {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(COVER_SESSION_KEY);
+      if (pathname === "/") {
+        window.dispatchEvent(new CustomEvent(SHOW_COVER_EVENT));
+        return;
+      }
+    }
+    router.push("/");
+  }
+
   function handleDemoAccount() {
     enterDemoMode();
     if (pathname === "/" || pathname === "/login") {
@@ -69,24 +105,48 @@ export function TopNavbar() {
     router.push("/");
   }
 
+  const isCoverLight = coverVisible && resolvedTheme !== "dark";
+  const isCoverDark = coverVisible && resolvedTheme === "dark";
+
   return (
     <header
-      className="no-print sticky top-0 z-40 border-b"
+      className="no-print sticky top-0 z-40 border-b transition-colors duration-300"
       style={{
-        backgroundColor: "var(--bg-canvas)",
-        borderColor: "var(--border-hairline)",
+        backgroundColor: isCoverLight
+          ? "#FF550E"
+          : isCoverDark
+          ? "#0D0C0B"
+          : "var(--bg-canvas)",
+        borderColor: isCoverLight
+          ? "rgba(255, 255, 255, 0.2)"
+          : isCoverDark
+          ? "rgba(255, 255, 255, 0.1)"
+          : "var(--border-hairline)",
       }}
     >
       <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.015em]"
-            style={{ color: "var(--text-primary)" }}
-          >
-            <BriefReadyLogo size={26} />
-            <span className="font-display text-[20px] leading-none">BriefReady</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            {!coverVisible && (
+              <button
+                type="button"
+                onClick={handleBackToCover}
+                className="btn-ghost inline-flex h-8 w-8 items-center justify-center"
+                aria-label="Back to cover page"
+                title="Back to cover page"
+              >
+                <ArrowLeft size={16} strokeWidth={1.75} />
+              </button>
+            )}
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.015em]"
+              style={{ color: coverVisible ? "#FFFFFF" : "var(--text-primary)" }}
+            >
+              <BriefReadyLogo size={26} />
+              <span className="font-display text-[20px] leading-none">BriefReady</span>
+            </Link>
+          </div>
 
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary navigation">
             {user && (
@@ -97,12 +157,15 @@ export function TopNavbar() {
                   style={{
                     backgroundColor:
                       pathname === "/dashboard" || pathname.startsWith("/dashboard/")
-                        ? "var(--bg-raised)"
+                        ? coverVisible
+                          ? "rgba(255, 255, 255, 0.16)"
+                          : "var(--bg-raised)"
                         : "transparent",
-                    color:
-                      pathname === "/dashboard" || pathname.startsWith("/dashboard/")
-                        ? "var(--text-primary)"
-                        : "var(--text-secondary)",
+                    color: coverVisible
+                      ? "rgba(255, 255, 255, 0.92)"
+                      : pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+                      ? "var(--text-primary)"
+                      : "var(--text-secondary)",
                   }}
                 >
                   Dashboard
@@ -113,12 +176,15 @@ export function TopNavbar() {
                   style={{
                     backgroundColor:
                       pathname === "/community" || pathname.startsWith("/community/")
-                        ? "var(--bg-raised)"
+                        ? coverVisible
+                          ? "rgba(255, 255, 255, 0.16)"
+                          : "var(--bg-raised)"
                         : "transparent",
-                    color:
-                      pathname === "/community" || pathname.startsWith("/community/")
-                        ? "var(--text-primary)"
-                        : "var(--text-secondary)",
+                    color: coverVisible
+                      ? "rgba(255, 255, 255, 0.92)"
+                      : pathname === "/community" || pathname.startsWith("/community/")
+                      ? "var(--text-primary)"
+                      : "var(--text-secondary)",
                   }}
                 >
                   Community
@@ -130,11 +196,16 @@ export function TopNavbar() {
               className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
               style={{
                 backgroundColor:
-                  pathname === "/how-to-use" ? "var(--bg-raised)" : "transparent",
-                color:
                   pathname === "/how-to-use"
-                    ? "var(--text-primary)"
-                    : "var(--text-secondary)",
+                    ? coverVisible
+                      ? "rgba(255, 255, 255, 0.16)"
+                      : "var(--bg-raised)"
+                    : "transparent",
+                color: coverVisible
+                  ? "rgba(255, 255, 255, 0.92)"
+                  : pathname === "/how-to-use"
+                  ? "var(--text-primary)"
+                  : "var(--text-secondary)",
               }}
             >
               How to use
@@ -144,11 +215,16 @@ export function TopNavbar() {
               className="rounded-[10px] px-3 py-1.5 text-[14px] font-medium transition-colors"
               style={{
                 backgroundColor:
-                  pathname === "/visuals" ? "var(--bg-raised)" : "transparent",
-                color:
                   pathname === "/visuals"
-                    ? "var(--text-primary)"
-                    : "var(--text-secondary)",
+                    ? coverVisible
+                      ? "rgba(255, 255, 255, 0.16)"
+                      : "var(--bg-raised)"
+                    : "transparent",
+                color: coverVisible
+                  ? "rgba(255, 255, 255, 0.92)"
+                  : pathname === "/visuals"
+                  ? "var(--text-primary)"
+                  : "var(--text-secondary)",
               }}
             >
               3D Visuals
@@ -344,6 +420,7 @@ export function TopNavbar() {
               <Link
                 href="/settings"
                 className="btn-ghost hidden h-9 items-center gap-1.5 px-3 text-[14px] sm:inline-flex"
+                style={coverVisible ? { color: "rgba(255, 255, 255, 0.92)" } : undefined}
               >
                 <Settings size={15} strokeWidth={1.5} />
                 <span>Settings</span>
@@ -352,6 +429,15 @@ export function TopNavbar() {
                 type="button"
                 onClick={handleToggleTheme}
                 className="btn-secondary inline-flex h-9 w-9 items-center justify-center"
+                style={
+                  coverVisible
+                    ? {
+                        backgroundColor: "rgba(255, 255, 255, 0.14)",
+                        borderColor: "rgba(255, 255, 255, 0.28)",
+                        color: "#FFFFFF",
+                      }
+                    : undefined
+                }
                 aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                 title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               >
@@ -365,9 +451,13 @@ export function TopNavbar() {
                 href="/login"
                 className="inline-flex h-9 items-center rounded-[10px] border px-4 text-[14px] font-medium transition-colors"
                 style={{
-                  backgroundColor: "var(--bg-card)",
-                  borderColor: "var(--border-hairline)",
-                  color: "var(--text-primary)",
+                  backgroundColor: coverVisible
+                    ? "rgba(255, 255, 255, 0.14)"
+                    : "var(--bg-card)",
+                  borderColor: coverVisible
+                    ? "rgba(255, 255, 255, 0.28)"
+                    : "var(--border-hairline)",
+                  color: coverVisible ? "#FFFFFF" : "var(--text-primary)",
                 }}
               >
                 Login

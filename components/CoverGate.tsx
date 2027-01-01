@@ -4,7 +4,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useSettings } from "@/lib/settings";
 
-const COVER_SESSION_KEY = "briefready_cover_entered_v1";
+export const COVER_SESSION_KEY = "briefready_cover_entered_v1";
+export const COVER_STATE_EVENT = "briefready:cover-state";
+export const SHOW_COVER_EVENT = "briefready:show-cover";
 
 function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -49,21 +51,42 @@ function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
 
     const start = performance.now();
 
-    function drawRibbon(
-      t: number,
-      baseYRatio: number,
-      amp1: number,
-      amp2: number,
-      thickness: number,
-      phaseOffset: number,
-      fillStyle: CanvasGradient | string,
-      strokeStyle: string,
-      lineWidth: number
-    ) {
+    function drawRibbon(options: {
+      t: number;
+      baseYRatio: number;
+      amp1: number;
+      amp2: number;
+      freq1: number;
+      freq2: number;
+      thickness: number;
+      phaseOffset: number;
+      fillStyle: CanvasGradient | string;
+      topHighlight: string;
+      bottomHighlight?: string;
+      lineWidth: number;
+      glowColor?: string;
+      glowBlur?: number;
+    }) {
       if (!ctx) return;
-      const steps = 64;
-      const px = pointerRef.current.active ? (pointerRef.current.x - 0.5) * 28 : 0;
-      const py = pointerRef.current.active ? (pointerRef.current.y - 0.6) * 22 : 0;
+      const {
+        t,
+        baseYRatio,
+        amp1,
+        amp2,
+        freq1,
+        freq2,
+        thickness,
+        phaseOffset,
+        fillStyle,
+        topHighlight,
+        bottomHighlight,
+        lineWidth,
+        glowColor,
+        glowBlur = 0,
+      } = options;
+
+      const steps = 72;
+      const py = pointerRef.current.active ? (pointerRef.current.y - 0.6) * 20 : 0;
 
       const topPts: Array<{ x: number; y: number }> = [];
       const botPts: Array<{ x: number; y: number }> = [];
@@ -71,18 +94,23 @@ function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
       for (let i = 0; i <= steps; i++) {
         const u = i / steps;
         const x = u * width;
-        const wave1 = Math.sin(u * Math.PI * 2.1 + t * 0.55 + phaseOffset) * amp1;
-        const wave2 = Math.cos(u * Math.PI * 1.3 - t * 0.38 + phaseOffset * 0.7) * amp2;
-        const pointerPull = Math.exp(-Math.pow((u - pointerRef.current.x) * 3.2, 2)) * py;
+        const wave1 = Math.sin(u * Math.PI * freq1 + t * 0.45 + phaseOffset) * amp1;
+        const wave2 = Math.cos(u * Math.PI * freq2 - t * 0.32 + phaseOffset * 0.6) * amp2;
+        const pointerPull = Math.exp(-Math.pow((u - pointerRef.current.x) * 3.0, 2)) * py;
 
         const centerY = height * baseYRatio + wave1 + wave2 + pointerPull;
         const localThick =
           thickness *
-          (0.65 + 0.45 * Math.sin(u * Math.PI * 1.6 + t * 0.4 + phaseOffset)) +
-          Math.abs(px) * 0.15;
+          (0.62 + 0.48 * Math.sin(u * Math.PI * 1.5 + t * 0.35 + phaseOffset * 0.8));
 
         topPts.push({ x, y: centerY - localThick * 0.5 });
         botPts.push({ x, y: centerY + localThick * 0.5 });
+      }
+
+      ctx.save();
+      if (glowColor && glowBlur > 0) {
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = glowBlur;
       }
 
       ctx.beginPath();
@@ -103,8 +131,14 @@ function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
 
       ctx.fillStyle = fillStyle;
       ctx.fill();
+      ctx.restore();
 
-      // Glossy top specular edge
+      // Glossy top specular edge with bloom
+      ctx.save();
+      if (glowColor && glowBlur > 0) {
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = glowBlur * 0.7;
+      }
       ctx.beginPath();
       ctx.moveTo(topPts[0].x, topPts[0].y);
       for (let i = 1; i < topPts.length; i++) {
@@ -112,9 +146,23 @@ function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
         const curr = topPts[i];
         ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) * 0.5, (prev.y + curr.y) * 0.5);
       }
-      ctx.strokeStyle = strokeStyle;
+      ctx.strokeStyle = topHighlight;
       ctx.lineWidth = lineWidth;
       ctx.stroke();
+
+      if (bottomHighlight) {
+        ctx.beginPath();
+        ctx.moveTo(botPts[0].x, botPts[0].y);
+        for (let i = 1; i < botPts.length; i++) {
+          const prev = botPts[i - 1];
+          const curr = botPts[i];
+          ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) * 0.5, (prev.y + curr.y) * 0.5);
+        }
+        ctx.strokeStyle = bottomHighlight;
+        ctx.lineWidth = Math.max(1, lineWidth * 0.75);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function render(now: number) {
@@ -122,73 +170,154 @@ function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
       const t = reducedMotion ? 0.8 : (now - start) * 0.001;
       ctx.clearRect(0, 0, width, height);
 
-      // Soft ambient glow behind the wave
-      const glow = ctx.createRadialGradient(
-        width * 0.52,
-        height * 0.68,
-        width * 0.05,
-        width * 0.52,
-        height * 0.68,
-        width * 0.65
-      );
       if (isDark) {
-        glow.addColorStop(0, "rgba(217, 119, 42, 0.24)");
-        glow.addColorStop(0.55, "rgba(180, 83, 42, 0.10)");
-        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        // Wide luminous amber/copper aura behind the dark mode swirls
+        const leftGlow = ctx.createRadialGradient(
+          width * 0.18,
+          height * 0.62,
+          width * 0.02,
+          width * 0.18,
+          height * 0.62,
+          width * 0.45
+        );
+        leftGlow.addColorStop(0, "rgba(210, 95, 28, 0.28)");
+        leftGlow.addColorStop(0.5, "rgba(155, 62, 16, 0.12)");
+        leftGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = leftGlow;
+        ctx.fillRect(0, 0, width, height);
+
+        const rightGlow = ctx.createRadialGradient(
+          width * 0.62,
+          height * 0.72,
+          width * 0.03,
+          width * 0.62,
+          height * 0.72,
+          width * 0.58
+        );
+        rightGlow.addColorStop(0, "rgba(245, 148, 52, 0.34)");
+        rightGlow.addColorStop(0.45, "rgba(204, 96, 28, 0.16)");
+        rightGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rightGlow;
+        ctx.fillRect(0, 0, width, height);
+
+        // Back sweeping luminous fold
+        const backGrad = ctx.createLinearGradient(0, height * 0.45, width, height * 0.85);
+        backGrad.addColorStop(0, "rgba(168, 66, 20, 0.32)");
+        backGrad.addColorStop(0.45, "rgba(224, 118, 38, 0.44)");
+        backGrad.addColorStop(0.8, "rgba(248, 164, 68, 0.48)");
+        backGrad.addColorStop(1, "rgba(180, 74, 24, 0.34)");
+        drawRibbon({
+          t,
+          baseYRatio: 0.63,
+          amp1: height * 0.11,
+          amp2: height * 0.05,
+          freq1: 1.85,
+          freq2: 1.15,
+          thickness: height * 0.22,
+          phaseOffset: 0.35,
+          fillStyle: backGrad,
+          topHighlight: "rgba(255, 208, 142, 0.55)",
+          bottomHighlight: "rgba(240, 148, 62, 0.28)",
+          lineWidth: 1.8,
+          glowColor: "rgba(242, 138, 42, 0.65)",
+          glowBlur: 32,
+        });
+
+        // Intersecting mid-fold for 3D twisted glass look
+        const midGrad = ctx.createLinearGradient(0, height * 0.55, width, height * 0.78);
+        midGrad.addColorStop(0, "rgba(214, 102, 36, 0.38)");
+        midGrad.addColorStop(0.55, "rgba(246, 162, 68, 0.52)");
+        midGrad.addColorStop(1, "rgba(198, 86, 28, 0.38)");
+        drawRibbon({
+          t,
+          baseYRatio: 0.66,
+          amp1: height * 0.13,
+          amp2: height * 0.04,
+          freq1: 1.65,
+          freq2: 1.4,
+          thickness: height * 0.15,
+          phaseOffset: 1.9,
+          fillStyle: midGrad,
+          topHighlight: "rgba(255, 232, 185, 0.8)",
+          bottomHighlight: "rgba(255, 192, 118, 0.45)",
+          lineWidth: 2.2,
+          glowColor: "rgba(255, 162, 64, 0.75)",
+          glowBlur: 24,
+        });
+
+        // Front bright specular glass ribbon
+        const frontGrad = ctx.createLinearGradient(0, height * 0.52, width, height * 0.82);
+        frontGrad.addColorStop(0, "rgba(194, 86, 30, 0.28)");
+        frontGrad.addColorStop(0.5, "rgba(255, 196, 108, 0.46)");
+        frontGrad.addColorStop(0.85, "rgba(255, 218, 146, 0.38)");
+        frontGrad.addColorStop(1, "rgba(210, 102, 36, 0.28)");
+        drawRibbon({
+          t,
+          baseYRatio: 0.68,
+          amp1: height * 0.095,
+          amp2: height * 0.055,
+          freq1: 2.05,
+          freq2: 1.1,
+          thickness: height * 0.09,
+          phaseOffset: 2.55,
+          fillStyle: frontGrad,
+          topHighlight: "rgba(255, 242, 212, 0.88)",
+          lineWidth: 2,
+          glowColor: "rgba(255, 186, 92, 0.7)",
+          glowBlur: 18,
+        });
       } else {
+        // Light mode soft golden-cream aura & translucent glass ribbons
+        const glow = ctx.createRadialGradient(
+          width * 0.52,
+          height * 0.68,
+          width * 0.05,
+          width * 0.52,
+          height * 0.68,
+          width * 0.65
+        );
         glow.addColorStop(0, "rgba(255, 245, 210, 0.35)");
         glow.addColorStop(0.6, "rgba(255, 195, 100, 0.12)");
         glow.addColorStop(1, "rgba(255, 140, 40, 0)");
-      }
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
 
-      // Back translucent ribbon
-      const backGrad = ctx.createLinearGradient(0, height * 0.45, width, height * 0.85);
-      if (isDark) {
-        backGrad.addColorStop(0, "rgba(196, 90, 32, 0.28)");
-        backGrad.addColorStop(0.5, "rgba(235, 142, 58, 0.38)");
-        backGrad.addColorStop(1, "rgba(180, 83, 42, 0.26)");
-      } else {
+        const backGrad = ctx.createLinearGradient(0, height * 0.45, width, height * 0.85);
         backGrad.addColorStop(0, "rgba(255, 235, 195, 0.30)");
         backGrad.addColorStop(0.5, "rgba(255, 248, 225, 0.44)");
         backGrad.addColorStop(1, "rgba(255, 220, 150, 0.28)");
-      }
-      drawRibbon(
-        t,
-        0.64,
-        height * 0.08,
-        height * 0.05,
-        height * 0.2,
-        0.4,
-        backGrad,
-        isDark ? "rgba(255, 200, 130, 0.35)" : "rgba(255, 255, 255, 0.55)",
-        1.5
-      );
+        drawRibbon({
+          t,
+          baseYRatio: 0.64,
+          amp1: height * 0.08,
+          amp2: height * 0.05,
+          freq1: 2.1,
+          freq2: 1.3,
+          thickness: height * 0.2,
+          phaseOffset: 0.4,
+          fillStyle: backGrad,
+          topHighlight: "rgba(255, 255, 255, 0.55)",
+          lineWidth: 1.5,
+        });
 
-      // Front glossy glass ribbon
-      const frontGrad = ctx.createLinearGradient(0, height * 0.5, width, height * 0.85);
-      if (isDark) {
-        frontGrad.addColorStop(0, "rgba(165, 74, 28, 0.36)");
-        frontGrad.addColorStop(0.45, "rgba(242, 160, 74, 0.52)");
-        frontGrad.addColorStop(0.75, "rgba(255, 196, 118, 0.42)");
-        frontGrad.addColorStop(1, "rgba(190, 88, 36, 0.34)");
-      } else {
+        const frontGrad = ctx.createLinearGradient(0, height * 0.5, width, height * 0.85);
         frontGrad.addColorStop(0, "rgba(255, 225, 175, 0.35)");
         frontGrad.addColorStop(0.5, "rgba(255, 250, 235, 0.55)");
         frontGrad.addColorStop(1, "rgba(255, 236, 188, 0.38)");
+        drawRibbon({
+          t,
+          baseYRatio: 0.67,
+          amp1: height * 0.095,
+          amp2: height * 0.04,
+          freq1: 2.1,
+          freq2: 1.3,
+          thickness: height * 0.13,
+          phaseOffset: 1.8,
+          fillStyle: frontGrad,
+          topHighlight: "rgba(255, 255, 255, 0.82)",
+          lineWidth: 2,
+        });
       }
-      drawRibbon(
-        t,
-        0.67,
-        height * 0.095,
-        height * 0.04,
-        height * 0.13,
-        1.8,
-        frontGrad,
-        isDark ? "rgba(255, 224, 175, 0.65)" : "rgba(255, 255, 255, 0.82)",
-        2
-      );
 
       if (!reducedMotion) {
         rafId = window.requestAnimationFrame(render);
@@ -223,6 +352,29 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
   });
   const [exiting, setExiting] = useState(false);
 
+  // Sync cover visibility with TopNavbar so the header strip matches the cover background
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(
+      new CustomEvent(COVER_STATE_EVENT, { detail: { visible: !entered && !exiting } })
+    );
+    return () => {
+      window.dispatchEvent(new CustomEvent(COVER_STATE_EVENT, { detail: { visible: false } }));
+    };
+  }, [entered, exiting]);
+
+  // Allow returning to the cover page via the navbar back arrow
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    function onShowCover() {
+      window.sessionStorage.removeItem(COVER_SESSION_KEY);
+      setExiting(false);
+      setEntered(false);
+    }
+    window.addEventListener(SHOW_COVER_EVENT, onShowCover);
+    return () => window.removeEventListener(SHOW_COVER_EVENT, onShowCover);
+  }, []);
+
   function handleEnter() {
     if (exiting) return;
     setExiting(true);
@@ -244,7 +396,7 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
           }`}
           style={{
             background: isDark
-              ? "radial-gradient(circle at 50% 35%, #1A1613 0%, #0D0C0B 68%, #080706 100%)"
+              ? "radial-gradient(circle at 50% 35%, #161311 0%, #0D0C0B 68%, #080706 100%)"
               : "linear-gradient(180deg, #FF550E 0%, #FF7724 44%, #FFD97A 82%, #FFF3C4 100%)",
           }}
         >
