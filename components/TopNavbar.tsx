@@ -254,7 +254,26 @@ export function TopNavbar() {
               <button
                 type="button"
                 onClick={handleToggleTheme}
-                className="btn-secondary inline-flex h-9 w-9 items-center justify-center"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border transition-colors"
+                style={
+                  coverVisible
+                    ? {
+                        backgroundColor:
+                          resolvedTheme === "dark"
+                            ? "rgba(255, 255, 255, 0.08)"
+                            : "rgba(255, 255, 255, 0.16)",
+                        borderColor:
+                          resolvedTheme === "dark"
+                            ? "rgba(255, 255, 255, 0.16)"
+                            : "rgba(255, 255, 255, 0.28)",
+                        color: "#FFFFFF",
+                      }
+                    : {
+                        backgroundColor: "var(--bg-card)",
+                        borderColor: "var(--border-hairline)",
+                        color: "var(--text-primary)",
+                      }
+                }
                 aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                 title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               >
@@ -271,60 +290,121 @@ export function TopNavbar() {
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 className="flex h-9 items-center gap-2 rounded-[10px] border px-2.5 text-[14px] font-medium transition-colors"
-                style={{
-                  backgroundColor: "var(--bg-card)",
-                  borderColor: "var(--border-hairline)",
-                  color: "var(--text-primary)",
-                }}
+                style={
+                  coverVisible
+                    ? {
+                        backgroundColor:
+                          resolvedTheme === "dark"
+                            ? "rgba(255, 255, 255, 0.08)"
+                            : "rgba(255, 255, 255, 0.16)",
+                        borderColor:
+                          resolvedTheme === "dark"
+                            ? "rgba(255, 255, 255, 0.16)"
+                            : "rgba(255, 255, 255, 0.28)",
+                        color: "#FFFFFF",
+                      }
+                    : {
+                        backgroundColor: "var(--bg-card)",
+                        borderColor: "var(--border-hairline)",
+                        color: "var(--text-primary)",
+                      }
+                }
               >
                 <UserAvatar
                   photoURL={profile?.photoURL || user.photoURL}
                   name={displayName}
                   fallback={user.email ?? ""}
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-medium"
-                  style={{
-                    backgroundColor: "var(--accent-soft)",
-                    color: "var(--accent)",
-                  }}
+                  style={
+                    coverVisible
+                      ? {
+                          backgroundColor: "rgba(255, 255, 255, 0.24)",
+                          color: "#FFFFFF",
+                        }
+                      : {
+                          backgroundColor: "var(--accent-soft)",
+                          color: "var(--accent)",
+                        }
+                  }
                 />
                 <span className="hidden max-w-[140px] truncate sm:inline">{displayName}</span>
-                <ChevronDown size={15} strokeWidth={1.5} style={{ color: "var(--text-muted)" }} />
+                <ChevronDown
+                  size={15}
+                  strokeWidth={1.5}
+                  style={{
+                    color: coverVisible ? "rgba(255, 255, 255, 0.85)" : "var(--text-muted)",
+                  }}
+                />
               </button>
 
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-56 rounded-[14px] border p-1.5"
-                  style={{
-                    backgroundColor: "var(--bg-card)",
-                    borderColor: "var(--border-hairline)",
-                    boxShadow: "var(--shadow-popover)",
-                  }}
+                  className={`absolute right-0 mt-2 w-56 rounded-[14px] border p-1.5 ${
+                    coverVisible ? "backdrop-blur-xl" : ""
+                  }`}
+                  style={
+                    coverVisible
+                      ? {
+                          backgroundColor:
+                            resolvedTheme === "dark"
+                              ? "rgba(20, 17, 14, 0.94)"
+                              : "rgba(232, 82, 16, 0.92)",
+                          borderColor:
+                            resolvedTheme === "dark"
+                              ? "rgba(255, 255, 255, 0.14)"
+                              : "rgba(255, 255, 255, 0.30)",
+                          boxShadow:
+                            resolvedTheme === "dark"
+                              ? "0 16px 40px rgba(0, 0, 0, 0.50)"
+                              : "0 16px 40px rgba(150, 48, 8, 0.28)",
+                          color: "#FFFFFF",
+                        }
+                      : {
+                          backgroundColor: "var(--bg-card)",
+                          borderColor: "var(--border-hairline)",
+                          boxShadow: "var(--shadow-popover)",
+                        }
+                  }
                 >
                   <div
                     className="mb-1 border-b px-3 py-2"
-                    style={{ borderColor: "var(--border-hairline)" }}
+                    style={{
+                      borderColor: coverVisible
+                        ? "rgba(255, 255, 255, 0.18)"
+                        : "var(--border-hairline)",
+                    }}
                   >
                     <p
                       className="truncate text-[13px] font-medium"
-                      style={{ color: "var(--text-primary)" }}
+                      style={{ color: coverVisible ? "#FFFFFF" : "var(--text-primary)" }}
                     >
                       {displayName}
                     </p>
                     <p
                       className="truncate text-[12px]"
-                      style={{ color: "var(--text-muted)" }}
+                      style={{
+                        color: coverVisible ? "rgba(255, 255, 255, 0.78)" : "var(--text-muted)",
+                      }}
                     >
                       {profile?.username ? `@${profile.username}` : user.email}
                     </p>
                     {isDemo && (
                       <span
                         className="mt-1.5 inline-flex items-center rounded-[6px] border px-1.5 py-0.5 font-mono text-[10px] font-medium"
-                        style={{
-                          backgroundColor: "var(--accent-soft)",
-                          borderColor: "var(--border-hairline)",
-                          color: "var(--accent)",
-                        }}
+                        style={
+                          coverVisible
+                            ? {
+                                backgroundColor: "rgba(255, 255, 255, 0.16)",
+                                borderColor: "rgba(255, 255, 255, 0.28)",
+                                color: "#FFFFFF",
+                              }
+                            : {
+                                backgroundColor: "var(--accent-soft)",
+                                borderColor: "var(--border-hairline)",
+                                color: "var(--accent)",
+                              }
+                        }
                       >
                         Demo account
                       </span>
@@ -336,7 +416,9 @@ export function TopNavbar() {
                       role="menuitem"
                       href={`/user/${encodeURIComponent(profile.username)}`}
                       onClick={() => setMenuOpenPath(null)}
-                      className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                      className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-colors ${
+                        coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                      }`}
                     >
                       <UserRound size={16} strokeWidth={1.5} />
                       <span>My Profile</span>
@@ -346,7 +428,9 @@ export function TopNavbar() {
                     role="menuitem"
                     href="/manage-account"
                     onClick={() => setMenuOpenPath(null)}
-                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                    className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-colors ${
+                      coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                    }`}
                   >
                     <Settings size={16} strokeWidth={1.5} />
                     <span>Manage Account</span>
@@ -355,7 +439,9 @@ export function TopNavbar() {
                     role="menuitem"
                     href="/community/feed"
                     onClick={() => setMenuOpenPath(null)}
-                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                    className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-colors ${
+                      coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                    }`}
                   >
                     <Users size={16} strokeWidth={1.5} />
                     <span>Community</span>
@@ -364,7 +450,9 @@ export function TopNavbar() {
                     role="menuitem"
                     href="/settings"
                     onClick={() => setMenuOpenPath(null)}
-                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                    className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-colors ${
+                      coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                    }`}
                   >
                     <Settings size={16} strokeWidth={1.5} />
                     <span>General Settings</span>
@@ -373,7 +461,9 @@ export function TopNavbar() {
                     role="menuitem"
                     href="/dashboard"
                     onClick={() => setMenuOpenPath(null)}
-                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                    className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-colors ${
+                      coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                    }`}
                   >
                     <LayoutDashboard size={16} strokeWidth={1.5} />
                     <span>Dashboard</span>
@@ -382,7 +472,9 @@ export function TopNavbar() {
                     role="menuitem"
                     href="/feedback"
                     onClick={() => setMenuOpenPath(null)}
-                    className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                    className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-colors ${
+                      coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                    }`}
                   >
                     <MessageSquareHeart size={16} strokeWidth={1.5} />
                     <span>Feedback</span>
@@ -392,7 +484,9 @@ export function TopNavbar() {
                       role="menuitem"
                       href="/admin"
                       onClick={() => setMenuOpenPath(null)}
-                      className="btn-ghost flex items-center gap-2.5 px-3 py-2 text-[14px]"
+                      className={`flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-colors ${
+                        coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                      }`}
                     >
                       <ShieldCheck size={16} strokeWidth={1.5} />
                       <span>Admin</span>
@@ -401,14 +495,24 @@ export function TopNavbar() {
 
                   <div
                     className="my-1 border-t"
-                    style={{ borderColor: "var(--border-hairline)" }}
+                    style={{
+                      borderColor: coverVisible
+                        ? "rgba(255, 255, 255, 0.18)"
+                        : "var(--border-hairline)",
+                    }}
                   />
                   <button
                     role="menuitem"
                     type="button"
                     onClick={handleLogout}
-                    className="btn-ghost flex w-full items-center gap-2.5 px-3 py-2 text-left text-[14px]"
-                    style={{ color: "var(--contradiction-fg)" }}
+                    className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[14px] transition-colors ${
+                      coverVisible ? "text-white hover:bg-white/15" : "btn-ghost"
+                    }`}
+                    style={
+                      coverVisible
+                        ? { color: resolvedTheme === "dark" ? "#FCA5A5" : "#FFF1EC" }
+                        : { color: "var(--contradiction-fg)" }
+                    }
                   >
                     <LogOut size={16} strokeWidth={1.5} />
                     <span>Logout</span>
