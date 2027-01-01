@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ShieldAlert, X } from "lucide-react";
 import { maskClientPii, scanClientPii } from "@/lib/pii";
 
@@ -25,6 +25,13 @@ export function ReconcileDrawer({
 }: ReconcileDrawerProps) {
   const [replyText, setReplyText] = useState("");
   const [masked, setMasked] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setReplyText("");
+      setMasked(false);
+    }
+  }, [open]);
 
   const findings = useMemo(() => scanClientPii(replyText), [replyText]);
   const overLimit = replyText.length > MAX_CHARS;
