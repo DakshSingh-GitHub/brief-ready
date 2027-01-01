@@ -3,6 +3,7 @@ import { Geist_Mono, Instrument_Sans, Newsreader } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { TopNavbar } from "@/components/TopNavbar";
 import { DisclosureFooter } from "@/components/DisclosureFooter";
+import { GelatinCursor } from "@/components/GelatinCursor";
 import "./globals.css";
 
 const newsreader = Newsreader({
@@ -67,6 +68,7 @@ export default function RootLayout({
       </head>
       <body className="flex min-h-screen flex-col antialiased">
         <Providers>
+          <GelatinCursor />
           <TopNavbar />
           <div className="flex flex-1 flex-col">{children}</div>
           <DisclosureFooter />

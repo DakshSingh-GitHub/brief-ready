@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCheck, Layers, MessageSquareText, UserRound, Users } from "lucide-react";
 import { AnnotatedProofPreview } from "@/components/AnnotatedProofPreview";
+import { CoverGate } from "@/components/CoverGate";
 
 const EVIDENCE_METRICS = [
   {
@@ -74,7 +75,8 @@ const WORKFLOW_STEPS = [
 
 export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-12 sm:px-6 lg:py-20">
+    <CoverGate>
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-12 sm:px-6 lg:py-20">
       {/* Hero — asymmetric editorial split */}
       <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
@@ -322,6 +324,7 @@ export default function HomePage() {
           </article>
         </div>
       </section>
-    </main>
+      </main>
+    </CoverGate>
   );
 }
