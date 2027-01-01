@@ -115,7 +115,7 @@ export function TopNavbar() {
       className="no-print sticky top-0 z-40 border-b transition-colors duration-300"
       style={{
         backgroundColor: isCoverLight
-          ? "#FF550E"
+          ? "#E84508"
           : isCoverDark
           ? "#0D0C0B"
           : "var(--bg-canvas)",

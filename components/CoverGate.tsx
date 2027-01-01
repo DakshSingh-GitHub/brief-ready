@@ -267,7 +267,7 @@ function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
           glowBlur: 18,
         });
       } else {
-        // Light mode soft golden-cream aura & translucent glass ribbons
+        // Light mode: rich warm-amber aura & 3D translucent glass ribbons with depth
         const glow = ctx.createRadialGradient(
           width * 0.52,
           height * 0.68,
@@ -276,46 +276,70 @@ function CoverWaveCanvas({ isDark }: { isDark: boolean }) {
           height * 0.68,
           width * 0.65
         );
-        glow.addColorStop(0, "rgba(255, 245, 210, 0.35)");
-        glow.addColorStop(0.6, "rgba(255, 195, 100, 0.12)");
-        glow.addColorStop(1, "rgba(255, 140, 40, 0)");
+        glow.addColorStop(0, "rgba(255, 232, 175, 0.36)");
+        glow.addColorStop(0.55, "rgba(255, 165, 65, 0.16)");
+        glow.addColorStop(1, "rgba(232, 69, 8, 0)");
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, width, height);
 
         const backGrad = ctx.createLinearGradient(0, height * 0.45, width, height * 0.85);
-        backGrad.addColorStop(0, "rgba(255, 235, 195, 0.30)");
-        backGrad.addColorStop(0.5, "rgba(255, 248, 225, 0.44)");
-        backGrad.addColorStop(1, "rgba(255, 220, 150, 0.28)");
+        backGrad.addColorStop(0, "rgba(214, 72, 16, 0.24)");
+        backGrad.addColorStop(0.5, "rgba(255, 214, 140, 0.42)");
+        backGrad.addColorStop(1, "rgba(235, 120, 38, 0.26)");
         drawRibbon({
           t,
-          baseYRatio: 0.64,
-          amp1: height * 0.08,
-          amp2: height * 0.05,
-          freq1: 2.1,
-          freq2: 1.3,
-          thickness: height * 0.2,
+          baseYRatio: 0.63,
+          amp1: height * 0.095,
+          amp2: height * 0.045,
+          freq1: 1.9,
+          freq2: 1.2,
+          thickness: height * 0.22,
           phaseOffset: 0.4,
           fillStyle: backGrad,
           topHighlight: "rgba(255, 255, 255, 0.55)",
-          lineWidth: 1.5,
+          bottomHighlight: "rgba(190, 62, 12, 0.22)",
+          lineWidth: 1.6,
+          glowColor: "rgba(255, 180, 90, 0.35)",
+          glowBlur: 20,
+        });
+
+        const midGrad = ctx.createLinearGradient(0, height * 0.52, width, height * 0.82);
+        midGrad.addColorStop(0, "rgba(255, 200, 120, 0.32)");
+        midGrad.addColorStop(0.5, "rgba(255, 244, 214, 0.50)");
+        midGrad.addColorStop(1, "rgba(255, 210, 135, 0.34)");
+        drawRibbon({
+          t,
+          baseYRatio: 0.66,
+          amp1: height * 0.11,
+          amp2: height * 0.035,
+          freq1: 1.7,
+          freq2: 1.35,
+          thickness: height * 0.14,
+          phaseOffset: 1.85,
+          fillStyle: midGrad,
+          topHighlight: "rgba(255, 255, 255, 0.82)",
+          bottomHighlight: "rgba(210, 82, 24, 0.18)",
+          lineWidth: 2,
+          glowColor: "rgba(255, 220, 150, 0.4)",
+          glowBlur: 16,
         });
 
         const frontGrad = ctx.createLinearGradient(0, height * 0.5, width, height * 0.85);
-        frontGrad.addColorStop(0, "rgba(255, 225, 175, 0.35)");
-        frontGrad.addColorStop(0.5, "rgba(255, 250, 235, 0.55)");
-        frontGrad.addColorStop(1, "rgba(255, 236, 188, 0.38)");
+        frontGrad.addColorStop(0, "rgba(255, 225, 175, 0.28)");
+        frontGrad.addColorStop(0.5, "rgba(255, 250, 235, 0.52)");
+        frontGrad.addColorStop(1, "rgba(255, 236, 188, 0.32)");
         drawRibbon({
           t,
-          baseYRatio: 0.67,
-          amp1: height * 0.095,
-          amp2: height * 0.04,
+          baseYRatio: 0.69,
+          amp1: height * 0.085,
+          amp2: height * 0.05,
           freq1: 2.1,
-          freq2: 1.3,
-          thickness: height * 0.13,
-          phaseOffset: 1.8,
+          freq2: 1.15,
+          thickness: height * 0.085,
+          phaseOffset: 2.4,
           fillStyle: frontGrad,
-          topHighlight: "rgba(255, 255, 255, 0.82)",
-          lineWidth: 2,
+          topHighlight: "rgba(255, 255, 255, 0.90)",
+          lineWidth: 1.8,
         });
       }
 
@@ -469,7 +493,7 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
           style={{
             background: isDark
               ? "radial-gradient(circle at 50% 35%, #161311 0%, #0D0C0B 68%, #080706 100%)"
-              : "linear-gradient(180deg, #FF550E 0%, #FF7724 44%, #FFD97A 82%, #FFF3C4 100%)",
+              : "radial-gradient(circle at 50% 35%, rgba(255, 118, 42, 0.35) 0%, rgba(212, 62, 6, 0.15) 55%, rgba(168, 44, 4, 0.22) 100%), linear-gradient(180deg, #E84508 0%, #F7631B 42%, #FFA23A 78%, #FFE08A 100%)",
           }}
         >
           <CoverWaveCanvas isDark={isDark} />
@@ -480,7 +504,7 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
               style={{
                 textShadow: isDark
                   ? "0 8px 32px rgba(0, 0, 0, 0.45)"
-                  : "0 6px 28px rgba(180, 62, 12, 0.22)",
+                  : "0 8px 32px rgba(130, 38, 4, 0.38), 0 2px 8px rgba(130, 38, 4, 0.24)",
               }}
             >
               BriefReady
@@ -493,13 +517,13 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
               style={{
                 backgroundColor: isDark
                   ? "rgba(255, 255, 255, 0.10)"
-                  : "rgba(255, 255, 255, 0.22)",
+                  : "rgba(160, 48, 8, 0.24)",
                 border: isDark
                   ? "1px solid rgba(255, 255, 255, 0.22)"
-                  : "1px solid rgba(255, 255, 255, 0.48)",
+                  : "1px solid rgba(255, 255, 255, 0.55)",
                 boxShadow: isDark
                   ? "0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18)"
-                  : "0 10px 28px rgba(190, 72, 16, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45)",
+                  : "0 12px 32px rgba(140, 42, 6, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.45)",
               }}
             >
               <span>Unpack a Brief</span>
