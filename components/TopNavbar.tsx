@@ -129,7 +129,7 @@ export function TopNavbar() {
       <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
-            {!coverVisible && (
+            {pathname === "/" && !coverVisible && (
               <button
                 type="button"
                 onClick={handleBackToCover}
