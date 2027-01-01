@@ -388,19 +388,29 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(SHOW_COVER_EVENT, onShowCover);
   }, []);
 
-  // Lock background scroll and trigger zoom-out when user scrolls down on the cover
+  // Lock background scroll on BOTH <html> and <body> and prevent any minor scroll bleed
   useEffect(() => {
     if (typeof window === "undefined" || entered) return;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
 
     let touchStartY = 0;
 
     function onWheel(e: WheelEvent) {
+      e.preventDefault();
       if (exiting) return;
-      if (e.deltaY > 8) {
-        e.preventDefault();
+      if (e.deltaY > 6) {
         handleEnter();
       }
     }
@@ -410,9 +420,10 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
     }
 
     function onTouchMove(e: TouchEvent) {
+      e.preventDefault();
       if (exiting) return;
       const currentY = e.touches[0]?.clientY ?? 0;
-      if (touchStartY - currentY > 28) {
+      if (touchStartY - currentY > 24) {
         handleEnter();
       }
     }
@@ -430,11 +441,14 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
 
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overscrollBehavior = prevBodyOverscroll;
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
