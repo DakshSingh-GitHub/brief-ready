@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useSettings } from "@/lib/settings";
 
 export const COVER_SESSION_KEY = "briefready_cover_entered_v1";
@@ -363,11 +363,24 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
     };
   }, [entered, exiting]);
 
+  const handleEnter = useCallback(() => {
+    if (exiting || entered) return;
+    setExiting(true);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(COVER_SESSION_KEY, "1");
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
+    window.setTimeout(() => {
+      setEntered(true);
+    }, 680);
+  }, [entered, exiting]);
+
   // Allow returning to the cover page via the navbar back arrow
   useEffect(() => {
     if (typeof window === "undefined") return;
     function onShowCover() {
       window.sessionStorage.removeItem(COVER_SESSION_KEY);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
       setExiting(false);
       setEntered(false);
     }
@@ -375,24 +388,69 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(SHOW_COVER_EVENT, onShowCover);
   }, []);
 
-  function handleEnter() {
-    if (exiting) return;
-    setExiting(true);
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(COVER_SESSION_KEY, "1");
+  // Lock background scroll and trigger zoom-out when user scrolls down on the cover
+  useEffect(() => {
+    if (typeof window === "undefined" || entered) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    let touchStartY = 0;
+
+    function onWheel(e: WheelEvent) {
+      if (exiting) return;
+      if (e.deltaY > 8) {
+        e.preventDefault();
+        handleEnter();
+      }
     }
-    window.setTimeout(() => {
-      setEntered(true);
-    }, 650);
-  }
+
+    function onTouchStart(e: TouchEvent) {
+      touchStartY = e.touches[0]?.clientY ?? 0;
+    }
+
+    function onTouchMove(e: TouchEvent) {
+      if (exiting) return;
+      const currentY = e.touches[0]?.clientY ?? 0;
+      if (touchStartY - currentY > 28) {
+        handleEnter();
+      }
+    }
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (exiting) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault();
+        handleEnter();
+      }
+    }
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [entered, exiting, handleEnter]);
 
   return (
     <>
       {!entered && (
         <section
           aria-label="BriefReady Cover"
-          className={`fixed inset-x-0 top-14 bottom-0 z-30 flex flex-col items-center justify-center overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            exiting ? "pointer-events-none scale-[1.03] opacity-0" : "scale-100 opacity-100"
+          className={`fixed inset-x-0 top-14 bottom-0 z-30 flex origin-center flex-col items-center justify-center overflow-hidden transition-all duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            exiting
+              ? "pointer-events-none scale-[0.82] rounded-[28px] opacity-0"
+              : "scale-100 rounded-none opacity-100"
           }`}
           style={{
             background: isDark
@@ -438,6 +496,16 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
               />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleEnter}
+            className="absolute bottom-7 z-10 inline-flex cursor-pointer flex-col items-center gap-1 text-[12px] font-medium tracking-wide text-white/75 transition-opacity hover:text-white"
+            aria-label="Scroll to explore landing page"
+          >
+            <span>Scroll to explore</span>
+            <ChevronDown size={16} strokeWidth={1.75} className="animate-bounce" />
+          </button>
         </section>
       )}
 

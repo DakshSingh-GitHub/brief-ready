@@ -39,12 +39,14 @@ export function TopNavbar() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (pathname === "/") {
-      const entered = window.sessionStorage.getItem(COVER_SESSION_KEY) === "1";
-      setCoverVisible(!entered);
-    } else {
-      setCoverVisible(false);
-    }
+    queueMicrotask(() => {
+      if (pathname === "/") {
+        const entered = window.sessionStorage.getItem(COVER_SESSION_KEY) === "1";
+        setCoverVisible(!entered);
+      } else {
+        setCoverVisible(false);
+      }
+    });
     function onCoverState(e: Event) {
       const detail = (e as CustomEvent<{ visible?: boolean }>).detail;
       if (typeof detail?.visible === "boolean") {
