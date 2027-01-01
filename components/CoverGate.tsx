@@ -463,8 +463,8 @@ export function CoverGate({ children }: { children: React.ReactNode }) {
           aria-label="BriefReady Cover"
           className={`fixed inset-x-0 top-14 bottom-0 z-30 flex origin-center flex-col items-center justify-center overflow-hidden transition-all duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             exiting
-              ? "pointer-events-none scale-[0.82] rounded-[28px] opacity-0"
-              : "scale-100 rounded-none opacity-100"
+              ? "pointer-events-none scale-[1.18] opacity-0"
+              : "scale-100 opacity-100"
           }`}
           style={{
             background: isDark
